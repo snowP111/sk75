@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090a">
+  <title>SK75</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2309090a'/%3E%3Crect x='20' y='6' width='6' height='6' fill='%23e8253b'/%3E%3Ctext x='5' y='26' font-family='Helvetica' font-weight='700' font-size='14' fill='%23ebe9e4'%3EK%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div id="laden" aria-hidden="true">
+    <div class="marke">SK75<i></i></div>
+    <div class="ladelinie"><b></b></div>
+  </div>
+
+  <header class="kopf">
+    <div class="marke">SK75<i></i></div>
+    <nav id="nav" hidden>
+      <button data-ansicht="tasten" aria-current="true">Tasten</button>
+      <button data-ansicht="licht">Licht</button>
+      <button data-ansicht="makros">Makros</button>
+    </nav>
+    <span id="status" class="label"></span>
+  </header>
+
+  <main>
+    <section id="start" class="ansicht">
+      <p class="label rot">Womier SK75 · Treiber</p>
+      <h1>Deine Tastatur.<br><em>Deine</em> Regeln.</h1>
+      <div class="aktionen">
+        <button id="verbinden" class="knopf haupt">Verbinden <span>→</span></button>
+        <button id="demo" class="textlink">Demo ansehen <span>→</span></button>
+      </div>
+      <p id="kein-hid" class="gedaempft" hidden>Dieser Browser kann nicht mit Tastaturen sprechen – Chrome oder Edge öffnen.</p>
+    </section>
+
+    <section id="tasten" class="ansicht" hidden>
+      <div class="zeile-kopf">
+        <div id="ebenen" class="umschalter" role="tablist" aria-label="Ebene"></div>
+        <div id="sprache" class="umschalter klein" aria-label="Beschriftung">
+          <button data-de="1" aria-pressed="true">DE</button><button data-de="0">US</button>
+        </div>
+      </div>
+      <div id="tastatur" class="tastatur"></div>
+      <div id="auswahl" class="auswahl">
+        <p class="label" id="auswahl-titel">Taste wählen</p>
+      </div>
+      <div id="codes" hidden>
+        <input id="suche" type="search" placeholder="Suchen" autocomplete="off">
+        <div id="gruppen"></div>
+      </div>
+    </section>
+
+    <section id="licht" class="ansicht" hidden>
+      <div class="raster">
+        <div>
+          <p class="label">Effekt</p>
+          <div id="effekte" class="liste"></div>
+        </div>
+        <div class="regler">
+          <label class="label" for="hell">Helligkeit <output id="hell-wert"></output></label>
+          <input id="hell" type="range" min="0" max="9" step="1">
+          <label class="label" for="tempo">Tempo <output id="tempo-wert"></output></label>
+          <input id="tempo" type="range" min="0" max="4" step="1">
+          <label class="label" for="farbe">Farbe</label>
+          <input id="farbe" type="color">
+        </div>
+      </div>
+    </section>
+
+    <section id="makros" class="ansicht" hidden>
+      <div class="zeile-kopf">
+        <p class="label">Makros <span id="makro-platz" class="gedaempft"></span></p>
+        <button id="makro-speichern" class="knopf haupt">Speichern</button>
+      </div>
+      <div id="makro-liste" class="liste"></div>
+    </section>
+  </main>
+
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
