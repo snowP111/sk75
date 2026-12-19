@@ -107,8 +107,47 @@ input[type="color"]:disabled { opacity: .3; }
 .makro .label { color: var(--blass); }
 #makro-platz { margin-left: 8px; color: var(--blass); }
 
+/* Profile */
+.profil-neu { display: flex; gap: 12px; margin: 16px 0 32px; max-width: 560px; }
+.profil-neu input, .profil-neu .knopf { flex: none; }
+.profil-neu input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--linie-stark); color: var(--text); font: 400 16px var(--sans); padding: 10px 12px; border-radius: 0; }
+.profil-neu input:focus { border-color: var(--akzent); outline: 0; }
+.profil { display: flex; align-items: stretch; max-width: 560px; }
+.profil-wahl { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding: 10px 12px 10px 12px; text-align: left; border-left: 2px solid transparent; }
+.profil.aktiv .profil-wahl { border-left-color: var(--akzent); }
+.profil-name { display: block; font-size: 15px; font-weight: 500; }
+.profil-datum { display: block; font-size: 12px; color: var(--gedaempft); }
+.profil-weg { width: 44px; font-size: 20px; color: var(--blass); }
+.profil button:disabled { cursor: default; opacity: .5; }
+@media (hover: hover) { .profil-wahl:hover .profil-name { color: #fff; } .profil-wahl:hover { background: var(--flaeche); } .profil-weg:hover { color: var(--akzent-hell); } }
+#profil-liste:empty { display: none; }
+.datei { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; margin-top: 24px; }
+
+/* Vorschau */
+#vorschau { width: min(640px, calc(100vw - 32px)); max-height: min(80vh, 720px); background: var(--flaeche); color: var(--text); border: 1px solid var(--linie-stark); border-radius: 0; padding: 32px; display: flex; flex-direction: column; }
+#vorschau:not([open]) { display: none; }
+#vorschau::backdrop { background: rgb(0 0 0 / .72); }
+#vorschau h2 { font-size: clamp(21px, 3vw, 28px); font-weight: 500; letter-spacing: -.01em; margin: 8px 0 4px; word-break: break-all; }
+#vorschau-summe { margin: 0 0 24px; }
+#vorschau-liste { overflow-y: auto; border-top: 1px solid var(--linie); padding-top: 8px; min-height: 0; flex: 1; }
+#vorschau-liste > .label { margin: 24px 0 8px; }
+#vorschau-liste > .label:first-child { margin-top: 8px; }
+.diff { display: grid; grid-template-columns: minmax(64px, 1fr) minmax(0, 2fr) 24px minmax(0, 2fr); align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--linie); font-size: 15px; }
+.diff > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diff-wo { color: var(--gedaempft); font-size: 13px; }
+.diff-alt { color: var(--gedaempft); text-decoration: line-through; text-decoration-color: var(--blass); }
+.diff-pfeil { color: var(--blass); text-align: center; }
+.diff.mono .diff-alt, .diff.mono .diff-neu { font: 400 13px var(--mono); }
+.diff-mehr { font-size: 13px; margin: 8px 0 0; }
+.farbfeld { display: inline-block; width: 32px; height: 16px; border: 1px solid var(--linie-stark); vertical-align: middle; }
+.diff-alt .farbfeld { opacity: .5; }
+.fortschritt { height: 2px; background: var(--linie); margin-top: 24px; }
+.fortschritt b { display: block; height: 100%; width: 0; background: var(--akzent); transition: width .15s; }
+.dialog-aktionen { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; }
+
 /* Meldung */
 #toast { position: fixed; left: var(--rand); bottom: calc(24px + env(safe-area-inset-bottom)); max-width: min(480px, calc(100vw - 32px)); background: var(--flaeche-2); border-left: 3px solid var(--akzent); padding: 14px 16px; font-size: 15px; }
+#toast[popover] { inset: auto; right: auto; top: auto; left: var(--rand); bottom: calc(24px + env(safe-area-inset-bottom)); margin: 0; color: var(--text); border: 0; border-left: 3px solid var(--akzent); }
 
 /* Ladebildschirm */
 #laden { position: fixed; inset: 0; z-index: 10; background: var(--bg); padding: calc(16px + env(safe-area-inset-top)) var(--rand); transition: clip-path .5s cubic-bezier(.7,0,.2,1); clip-path: inset(0 0 0 0); }
@@ -125,6 +164,10 @@ input[type="color"]:disabled { opacity: .3; }
   .knopf.haupt { width: 100%; justify-content: space-between; }
   .aktionen { flex-direction: column; align-items: stretch; }
   .aktionen .textlink { align-self: flex-start; }
+  .profil-neu { flex-direction: column; }
+  #vorschau { padding: 24px 16px; max-height: 88vh; }
+  .dialog-aktionen .knopf { width: 100%; justify-content: space-between; }
+  .diff { grid-template-columns: minmax(48px, 1fr) minmax(0, 2fr) 16px minmax(0, 2fr); font-size: 14px; }
 }
 @media (min-width: 900px) {
   .kopf, main { padding-left: 48px; padding-right: 48px; }
