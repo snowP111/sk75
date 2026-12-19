@@ -23,6 +23,7 @@
       <button data-ansicht="tasten" aria-current="true">Tasten</button>
       <button data-ansicht="licht">Licht</button>
       <button data-ansicht="makros">Makros</button>
+      <button data-ansicht="profile">Profile</button>
     </nav>
     <span id="status" class="label"></span>
   </header>
@@ -79,8 +80,42 @@
       </div>
       <div id="makro-liste" class="liste"></div>
     </section>
+
+    <section id="profile" class="ansicht" hidden>
+      <div class="raster">
+        <div>
+          <p class="label">Profile</p>
+          <form id="profil-form" class="profil-neu">
+            <input id="profil-name" type="text" placeholder="Name, z. B. Arbeit" maxlength="40" autocomplete="off" required>
+            <button class="knopf haupt">Speichern <span>→</span></button>
+          </form>
+          <div id="profil-liste" class="liste"></div>
+          <p id="profil-leer" class="gedaempft">Noch keine Profile.</p>
+        </div>
+        <div>
+          <p class="label">Datei</p>
+          <div class="datei">
+            <button id="sichern" class="textlink">Alles sichern <span>→</span></button>
+            <button id="datei-waehlen" class="textlink">Datei laden <span>→</span></button>
+            <input id="datei" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <div id="toast" role="status" hidden></div>
+  <dialog id="vorschau" aria-labelledby="vorschau-titel">
+    <p class="label rot">Vorschau</p>
+    <h2 id="vorschau-titel"></h2>
+    <p id="vorschau-summe" class="gedaempft"></p>
+    <div id="vorschau-liste"></div>
+    <div id="vorschau-fortschritt" class="fortschritt" hidden><b></b></div>
+    <div class="dialog-aktionen">
+      <button id="vorschau-schreiben" class="knopf haupt">In Tastatur schreiben <span>→</span></button>
+      <button id="vorschau-abbrechen" class="knopf">Abbrechen</button>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" popover="manual" hidden></div>
 </body>
 </html>

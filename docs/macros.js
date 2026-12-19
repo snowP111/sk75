@@ -16,6 +16,9 @@ const BY_CODE = Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [v, k])
 const TAP = 1, DOWN = 2, UP = 3, DELAY = 4;
 
 function code(name) {
+  // Tasten ohne Namen zeigt decode als {0x2d} – damit Sicherungen verlustfrei zurückgehen
+  const hex = /^0x([0-9a-f]{1,2})$/i.exec(name.trim());
+  if (hex) return parseInt(hex[1], 16);
   const key = Object.keys(NAMES).find((k) => k.toLowerCase() === name.trim().toLowerCase());
   if (key === undefined) throw new Error(`Unbekannte Taste „${name}“`);
   return NAMES[key];

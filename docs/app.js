@@ -1,6 +1,7 @@
 import { Via, HidTransport, MockTransport, connectHid } from "./via.js";
 import { keycodes, DEMO_ORDER } from "./keycodes.js";
 import { split, join } from "./macros.js";
+import { sammeln, pruefen, unterschiede, schreiben, dateiname, alsText, profileLesen, profilMerken, profilLoeschen } from "./backup.js";
 
 const $ = (s) => document.querySelector(s);
 const RGB = 3; // VIA-Kanal qmk_rgb_matrix
@@ -12,8 +13,10 @@ function toast(text) {
   const t = $("#toast");
   t.textContent = text;
   t.hidden = false;
+  // Als Popover liegt die Meldung auch über dem offenen Vorschau-Dialog
+  try { if (t.matches(":popover-open")) t.hidePopover(); t.showPopover(); } catch {}
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), 4000);
+  toastTimer = setTimeout(() => { t.hidden = true; try { t.hidePopover(); } catch {} }, 4000);
 }
 const fehler = (e) => toast(e?.message || String(e));
 function el(tag, attrs = {}, ...kids) {
@@ -92,6 +95,7 @@ function zeige(name) {
   for (const b of document.querySelectorAll("#nav button")) b.setAttribute("aria-current", b.dataset.ansicht === name);
   if (name === "licht" && !geladen.licht) ladeLicht().then(() => (geladen.licht = true), fehler);
   if (name === "makros" && !geladen.makros) ladeMakros().then(() => (geladen.makros = true), fehler);
+  if (name === "profile") ladeProfile().catch(fehler);
 }
 $("#nav").addEventListener("click", (e) => e.target.dataset.ansicht && zeige(e.target.dataset.ansicht));
 
@@ -173,6 +177,8 @@ $("#sprache").addEventListener("click", (e) => {
 
 // ---------- Licht ----------
 const effectMenu = () => state.def.menus?.[0]?.content?.[0]?.content?.find((m) => m.type === "dropdown");
+const effektName = (n) => n.replace(/_MODE$/, "").replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+const effektTitel = (id) => { const o = (effectMenu()?.options ?? []).find(([, i]) => i === id); return id === 0 ? "Aus" : o ? effektName(o[0]) : `Effekt ${id}`; };
 const speichern = debounce(() => state.via.save(RGB).catch(fehler), 600);
 
 function hsvToHex(h, s) {
@@ -194,9 +200,8 @@ async function ladeLicht() {
   const [tempo] = await state.via.getValue(RGB, 3);
   const [h, s] = await state.via.getValue(RGB, 4);
   const opts = effectMenu()?.options ?? [];
-  const name = (n) => n.replace(/_MODE$/, "").replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
   const render = (aktiv) => $("#effekte").replaceChildren(...opts.map(([n, id]) =>
-    el("button", { class: "effekt", "aria-pressed": id === aktiv, onclick: () => setzeEffekt(id) }, id === 0 ? "Aus" : name(n))));
+    el("button", { class: "effekt", "aria-pressed": id === aktiv, onclick: () => setzeEffekt(id) }, effektTitel(id))));
   const setzeEffekt = async (id) => {
     render(id);
     $("#farbe").disabled = id === 0;
@@ -241,6 +246,171 @@ $("#makro-speichern").addEventListener("click", async () => {
     toast("Makros gespeichert.");
   } catch (e) { fehler(e); }
   finally { b.disabled = false; }
+});
+
+// ---------- Profile und Sicherung ----------
+const info = () => ({ rows: state.def.matrix.rows, cols: state.def.matrix.cols, layers: state.map.length, macroCount: state.macroCount, macroSize: state.macroSize });
+const datum = (iso) => { try { return new Date(iso).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }); } catch { return ""; } };
+const zahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+let profile = [];
+
+async function ladeProfile() {
+  profile = profileLesen();
+  renderProfile(null);
+  const ist = await sammeln(state.via, info());
+  renderProfile(ist);
+}
+
+// ist = aktueller Stand der Tastatur (oder null, solange er noch gelesen wird)
+function renderProfile(ist, laeuft = null) {
+  $("#profil-leer").hidden = profile.length > 0;
+  $("#profil-liste").replaceChildren(...profile.map((p) => {
+    const aktiv = ist && unterschiede(ist, p.daten).anzahl === 0;
+    const rechts = laeuft === p.name ? el("span", { class: "label" }, "Schreibt …")
+      : aktiv ? el("span", { class: "label rot" }, "Aktiv") : el("span", { class: "gedaempft" }, "→");
+    return el("div", { class: "profil" + (aktiv ? " aktiv" : "") },
+      el("button", { class: "profil-wahl", "aria-current": !!aktiv, disabled: !!laeuft, onclick: () => wechsle(p) },
+        el("span", {}, el("span", { class: "profil-name" }, p.name), el("span", { class: "profil-datum" }, datum(p.gespeichert))),
+        rechts),
+      el("button", { class: "profil-weg", "aria-label": `Profil „${p.name}“ löschen`, title: "Löschen", disabled: !!laeuft, onclick: () => loesche(p) }, "×"));
+  }));
+}
+
+$("#profil-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("#profil-name").value.trim();
+  if (!name) return;
+  try {
+    const ist = await sammeln(state.via, info());
+    const neu = profilMerken(name, ist);
+    if (!neu) return toast("Profil nicht gespeichert – der Browser erlaubt keinen Speicher (privates Fenster?).");
+    profile = neu;
+    $("#profil-name").value = "";
+    renderProfile(ist);
+    toast(`Profil „${name}“ gespeichert.`);
+  } catch (err) { fehler(err); }
+});
+
+function loesche(p) {
+  if (!confirm(`Profil „${p.name}“ löschen?`)) return;
+  const neu = profilLoeschen(p.name);
+  if (!neu) return toast("Löschen nicht möglich – der Browser erlaubt keinen Speicher.");
+  profile = neu;
+  ladeProfile().catch(fehler);
+}
+
+// Ein Klick: Profil direkt schreiben (nur die Unterschiede)
+async function wechsle(p) {
+  let ist;
+  try {
+    ist = await sammeln(state.via, info());
+    pruefen(p.daten, info());
+    const diff = unterschiede(ist, p.daten);
+    if (!diff.anzahl) { renderProfile(ist); return toast(`„${p.name}“ ist schon aktiv.`); }
+    renderProfile(ist, p.name);
+    await schreiben(state.via, info(), diff, p.daten);
+    toast(`„${p.name}“ aktiv · ${zahl(diff.anzahl, "Änderung", "Änderungen")}.`);
+  } catch (err) { fehler(err); }
+  finally { await nachSchreiben(); }
+}
+
+// Danach den echten Stand neu lesen und alle Ansichten auffrischen
+async function nachSchreiben() {
+  try {
+    state.map = await state.via.readKeymap(state.map.length, state.def.matrix.rows, state.def.matrix.cols);
+    geladen.licht = geladen.makros = false;
+    renderKeyboard();
+    if (state.sel) waehle(state.sel);
+    if (!$("#profile").hidden) await ladeProfile();
+  } catch (err) { fehler(err); }
+}
+
+$("#sichern").addEventListener("click", async () => {
+  try {
+    const daten = await sammeln(state.via, info());
+    const a = el("a", { href: URL.createObjectURL(new Blob([alsText(daten)], { type: "application/json" })), download: dateiname() });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000); // nicht zu früh, sonst bricht der Download ab
+    toast(`Gesichert: ${a.download}`);
+  } catch (err) { fehler(err); }
+});
+
+$("#datei-waehlen").addEventListener("click", () => $("#datei").click());
+$("#datei").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    let daten;
+    try { daten = JSON.parse(await file.text()); } catch { throw new Error("Datei ist kein gültiges JSON"); }
+    pruefen(daten, info());
+    const ist = await sammeln(state.via, info());
+    zeigeVorschau(file.name, ist, daten);
+  } catch (err) { fehler(err); }
+});
+
+// ---------- Vorschau ----------
+const LICHTNAME = { hell: "Helligkeit", effekt: "Effekt", tempo: "Tempo", farbe: "Farbe" };
+const MAX_ZEILEN = 24;
+let vorschau = null;
+
+function lichtWert(name, v) {
+  if (name === "effekt") return el("span", {}, effektTitel(v));
+  if (name === "farbe") return el("span", { class: "farbfeld", style: `background:${hsvToHex(v[0], v[1])}`, title: hsvToHex(v[0], v[1]) });
+  return el("span", {}, String(v));
+}
+const zeile = (links, alt, neu, mono = false) => el("div", { class: "diff" + (mono ? " mono" : "") },
+  el("span", { class: "diff-wo" }, links), el("span", { class: "diff-alt" }, alt), el("span", { class: "diff-pfeil" }, "→"), el("span", { class: "diff-neu" }, neu));
+
+function zeigeVorschau(titel, ist, soll) {
+  const diff = unterschiede(ist, soll);
+  vorschau = { diff, soll };
+  const teile = [];
+  // Tasten je Ebene; links steht, welche Taste es ist (Beschriftung auf Ebene 1)
+  const name = (t) => { const k = state.keys.find((k) => k.r === t.r && k.c === t.c); return k ? state.kc.label(ist.tasten[0][t.r][t.c]) : `R${t.r + 1} · S${t.c + 1}`; };
+  for (let l = 0; l < soll.tasten.length; l++) {
+    const liste = diff.tasten.filter((t) => t.ebene === l);
+    if (!liste.length) continue;
+    teile.push(el("p", { class: "label" }, `Ebene ${l + 1} · ${zahl(liste.length, "Taste", "Tasten")}`),
+      ...liste.slice(0, MAX_ZEILEN).map((t) => zeile(name(t), state.kc.label(t.alt), state.kc.label(t.neu))));
+    if (liste.length > MAX_ZEILEN) teile.push(el("p", { class: "gedaempft diff-mehr" }, `+ ${liste.length - MAX_ZEILEN} weitere`));
+  }
+  if (diff.licht.length) teile.push(el("p", { class: "label" }, "Licht"),
+    ...diff.licht.map((d) => zeile(LICHTNAME[d.name], lichtWert(d.name, d.alt), lichtWert(d.name, d.neu))));
+  if (diff.makros.length) teile.push(el("p", { class: "label" }, zahl(diff.makros.length, "Makro", "Makros")),
+    ...diff.makros.map((d) => zeile(`M${d.nr + 1}`, d.alt || "leer", d.neu || "leer", true)));
+  if (soll.makros?.some((m) => m) && !state.macroCount) teile.push(el("p", { class: "gedaempft" }, "Makros werden übersprungen – diese Firmware hat keine."));
+
+  $("#vorschau-titel").textContent = titel;
+  $("#vorschau-summe").textContent = diff.anzahl ? zahl(diff.anzahl, "Änderung", "Änderungen") : "Keine Unterschiede – die Tastatur ist schon so eingestellt.";
+  $("#vorschau-liste").replaceChildren(...teile);
+  $("#vorschau-schreiben").hidden = !diff.anzahl;
+  $("#vorschau-abbrechen").textContent = diff.anzahl ? "Abbrechen" : "Schließen";
+  $("#vorschau-fortschritt").hidden = true;
+  $("#vorschau").showModal();
+}
+
+$("#vorschau-abbrechen").addEventListener("click", () => $("#vorschau").close());
+$("#vorschau").addEventListener("cancel", (e) => { if ($("#vorschau").dataset.laeuft) e.preventDefault(); });
+$("#vorschau-schreiben").addEventListener("click", async () => {
+  if (!vorschau) return;
+  const d = $("#vorschau"), b = $("#vorschau-schreiben"), balken = $("#vorschau-fortschritt");
+  d.dataset.laeuft = "1";
+  b.disabled = $("#vorschau-abbrechen").disabled = true;
+  balken.hidden = false;
+  balken.firstElementChild.style.width = "0";
+  try {
+    await schreiben(state.via, info(), vorschau.diff, vorschau.soll, (n, g) => (balken.firstElementChild.style.width = `${(n / g) * 100}%`));
+    d.close();
+    toast(`Geschrieben · ${zahl(vorschau.diff.anzahl, "Änderung", "Änderungen")}.`);
+  } catch (err) { fehler(err); }
+  finally {
+    delete d.dataset.laeuft;
+    b.disabled = $("#vorschau-abbrechen").disabled = false;
+    await nachSchreiben();
+  }
 });
 
 // ---------- Verbinden ----------
