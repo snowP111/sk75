@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090a">
+  <title>SK75 flashen</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2309090a'/%3E%3Crect x='20' y='6' width='6' height='6' fill='%23e8253b'/%3E%3Ctext x='5' y='26' font-family='Helvetica' font-weight='700' font-size='14' fill='%23ebe9e4'%3EK%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="kopf">
+    <a class="marke" href="./">SK75<i></i></a>
+    <a class="kopf-link" href="./">Treiber</a>
+    <a class="kopf-link" href="flashen.html" aria-current="page">Flashen</a>
+  </header>
+
+  <main class="flashen ansicht">
+    <p class="label rot">Offene ZMK-Firmware · v0.5.1</p>
+    <h1>Erst sichern.<br>Dann <em>flashen</em>.</h1>
+    <p class="gedaempft">Fremdes Projekt ohne Garantie. Ein Fehler kann die Tastatur unbrauchbar machen.</p>
+
+    <section class="abschnitt" aria-labelledby="t-check">
+      <h2 id="t-check">Check</h2>
+      <div>
+        <button id="pruefen" class="knopf haupt" type="button">Tastatur prüfen <span>→</span></button>
+        <p id="kein-hid" class="gedaempft" hidden>Dieser Browser kann nicht prüfen – Chrome oder Edge am Rechner öffnen.</p>
+        <div role="status"><div id="ergebnis" class="ergebnis" hidden><strong></strong><span></span></div></div>
+        <p class="neben">Liest nur, sendet nichts. Ein „Passt“ beweist weder die Variante noch den Chip.</p>
+      </div>
+    </section>
+    <section class="abschnitt" aria-labelledby="t-variante">
+      <h2 id="t-variante">Bauform</h2>
+      <div>
+        <fieldset class="wahl">
+          <legend class="label">Enter-Taste</legend>
+          <label><input type="radio" name="enter" value="iso"><span>Hoch, über zwei Reihen</span></label>
+          <label><input type="radio" name="enter" value="ansi"><span>Flach und breit</span></label>
+        </fieldset>
+        <fieldset class="wahl">
+          <legend class="label">&lt;&gt;-Taste zwischen linker Umschalttaste und Y</legend>
+          <label><input type="radio" name="kleiner" value="iso"><span>Vorhanden</span></label>
+          <label><input type="radio" name="kleiner" value="ansi"><span>Nicht vorhanden</span></label>
+        </fieldset>
+        <div role="status"><div id="bauform" class="ergebnis" hidden><strong></strong><span></span></div></div>
+        <p id="iso-hinweis" hidden>Stehen rechts der Leertaste „Fn, Strg“ statt „AltGr, Fn“, müssen diese zwei Tasten nach dem Flashen in ZMK Studio umgelegt werden. Bis dahin wirkt die rechte der beiden als Fn (ZMK Studio entsperren: Fn + Esc).</p>
+        <div id="datei-info" hidden>
+          <p class="label">Aus dem <a href="https://github.com/jfiedelak/rainy75-sk75-zmk/releases/tag/v0.5.1" target="_blank" rel="noopener noreferrer">Release v0.5.1</a> laden</p>
+          <p class="datei-name">bridge_ota.bin<br><span class="firmware"></span></p>
+          <p class="summe">SHA-256 der Firmware: <span id="summe"></span></p>
+        </div>
+      </div>
+    </section>
+    <section class="abschnitt" aria-labelledby="t-liste">
+      <h2 id="t-liste">Checkliste</h2>
+      <div>
+        <div class="haken">
+          <label><input type="checkbox" name="sicherung"><span>Einstellungen mit „Alles sichern“ gespeichert<span class="neben"><a href="./">Im Treiber</a> unter „Profile“</span></span></label>
+          <label><input type="checkbox" name="rueckweg"><span>Firmware-Datei von Womier als Rückweg vorhanden<span class="neben">Aus dem offiziellen Womier-Discord, passend zu ISO oder ANSI</span></span></label>
+          <label><input type="checkbox" name="kabel"><span>Kabel direkt am Rechner, Funkschalter unter CapsLock aus<span class="neben">Kein Hub, keine Dockingstation</span></span></label>
+          <label><input type="checkbox" name="zweite"><span>Zweite Tastatur bereit</span></label>
+          <label><input type="checkbox" name="risiko"><span>Risiken gelesen<span class="neben">Die Tastatur kann unbrauchbar werden. Der eigene Treiber geht danach nicht mehr.</span></span></label>
+        </div>
+      </div>
+    </section>
+    <section class="abschnitt" aria-labelledby="t-frei">
+      <h2 id="t-frei">WebFlasher</h2>
+      <div>
+        <div id="freigabe"></div>
+      </div>
+    </section>
+    <section class="abschnitt" aria-labelledby="t-ablauf">
+      <h2 id="t-ablauf">Ablauf</h2>
+      <div>
+        <p class="warnung">Nach Schritt 1 zuerst die Original-Firmware sichern. Erst dann Schritt 3.</p>
+        <p class="neben">Im Reiter „1. First-Time Install“, in Chrome oder Edge.</p>
+        <ol class="schritte">
+          <li><h3>Bridge aufspielen</h3>
+            <p>Bei „Bridge file“ <span class="datei-name">bridge_ota.bin</span> wählen, „Connect Stock Keyboard“, dann „Flash OTA Bridge &amp; Reboot“.</p>
+            <p><strong>Nur einmal.</strong> Ein zweites Mal kann die Original-Firmware auf der Tastatur überschreiben.</p></li>
+          <li><h3>Original-Firmware sichern</h3>
+            <p>„Connect Bridge“, dann „Download Stock Backup“. Prüfen, dass <span class="datei-name">tlsr9511_stock_backup.bin</span> wirklich gespeichert ist, und eine Kopie woanders ablegen. Bei einer Fehlermeldung hier aufhören.</p></li>
+          <li><h3>Neue Firmware schreiben</h3>
+            <p>Bei „Or local combined.bin“ <span class="datei-name firmware"></span> wählen, dann „Stage, Verify &amp; Commit“. Kabel nicht ziehen, bis die Tastatur neu gestartet ist.</p></li>
+        </ol>
+      </div>
+    </section>
+    <section class="abschnitt" aria-labelledby="t-zurueck">
+      <h2 id="t-zurueck">Zurück zum Original</h2>
+      <div>
+        <p>Im WebFlasher Reiter „3. ZMK Backup &amp; Stock Restore“: „Connect USB (Console)“, deine <span class="datei-name">tlsr9511_stock_backup.bin</span> wählen, „Stage, Verify &amp; Restore“. Geht mit der neuen Firmware und auch, solange nur die Bridge läuft.</p>
+        <p>Ohne eigene Sicherung: die Datei von Womier wählen. Bei ISO-DE vorher den Abschnitt „ISO-DE Patcher“ auf derselben Seite lesen.</p>
+        <p class="neben">Adresse, falls diese Seite den Knopf nicht mehr freigibt:<br><span class="datei-name">jfiedelak.github.io/rainy75-sk75-zmk/flasher/</span></p>
+      </div>
+    </section>
+    <section class="abschnitt" aria-labelledby="t-notfall">
+      <h2 id="t-notfall">Wenn nichts mehr geht</h2>
+      <div>
+        <p>Kabel ziehen, Funkschalter aus, direkt am Rechner neu anstecken.</p>
+        <p>Meldet sich die Tastatur als „ZMK OTA Bridge“: nicht noch einmal Schritt 1, sondern sichern (Schritt 2) oder zurück zum Original.</p>
+        <p>Erkennt der Rechner gar nichts mehr, hilft nur Hardware: Gehäuse öffnen und über die SWS-Kontakte mit einem Telink Burning EVK neu schreiben. <a href="https://github.com/jfiedelak/rainy75-sk75-zmk/blob/v0.5.1/docs/recovery.md" target="_blank" rel="noopener noreferrer">Anleitung des Projekts</a></p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="flashen.js"></script>
+</body>
+</html>
