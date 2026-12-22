@@ -1,5 +1,5 @@
-import { Via, HidTransport, MockTransport, connectHid } from "./via.js";
-import { keycodes, DEMO_ORDER } from "./keycodes.js";
+import { Via, HidTransport, connectHid } from "./via.js";
+import { keycodes } from "./keycodes.js";
 import { split, join } from "./macros.js";
 import { sammeln, pruefen, unterschiede, schreiben, dateiname, alsText, profileLesen, profilMerken, profilLoeschen } from "./backup.js";
 
@@ -60,7 +60,7 @@ function parseLayout(rows) {
 }
 
 // ---------- Start ----------
-async function start(transport, label) {
+async function start(transport) {
   const via = new Via(transport);
   state.via = via;
   state.protocol = await via.protocol();
@@ -71,7 +71,7 @@ async function start(transport, label) {
     state.macroSize = await via.macroSize();
   } catch { state.macroCount = 0; }
   buildKeycodes();
-  $("#status").textContent = `${label} · VIA ${state.protocol}`;
+  $("#status").textContent = `Verbunden · VIA ${state.protocol}`;
   $("#nav").hidden = false;
   renderLayers();
   renderKeyboard();
@@ -419,17 +419,13 @@ $("#verbinden").addEventListener("click", async () => {
   try {
     const dev = await connectHid(VID, PID);
     dev.addEventListener?.("disconnect", () => toast("Tastatur getrennt."));
-    await start(new HidTransport(dev), "Verbunden");
+    await start(new HidTransport(dev));
   } catch (e) {
     if (e?.name === "NotFoundError") return; // Auswahl abgebrochen
     fehler(e);
   }
 });
 navigator.hid?.addEventListener("disconnect", () => { if (state.via) toast("Tastatur getrennt."); });
-$("#demo").addEventListener("click", () => {
-  const defaults = state.keys.map((k, i) => [0, k.r, k.c, DEMO_ORDER[i] ?? 0]);
-  start(new MockTransport(state.def, defaults), "Demo").catch(fehler);
-});
 
 // ---------- Laden ----------
 (async () => {
@@ -447,5 +443,4 @@ $("#demo").addEventListener("click", () => {
     l.classList.add("fertig");
     setTimeout(() => { l.classList.add("weg"); setTimeout(() => l.remove(), 550); }, 200);
   }, rest);
-  if (new URLSearchParams(location.search).has("demo")) $("#demo").click();
 })();

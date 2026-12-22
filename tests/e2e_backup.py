@@ -1,8 +1,9 @@
-"""End-to-End-Test für Sicherung und Profile im Demo-Modus.
+"""End-to-End-Test für Sicherung und Profile.
 
 Start:  python3 tests/e2e_backup.py [Ordner für Screenshots]
 Braucht: pip install playwright && playwright install chromium
 Die Seite wird über page.route direkt aus docs/ ausgeliefert – kein lokaler Server nötig.
+Statt navigator.hid bekommt die Seite die nachgebaute Tastatur aus tastatur.js.
 In einer macOS-Sandbox (z. B. Claude Code) startet Chromium nur mit SK75_SINGLE_PROCESS=1.
 """
 import json
@@ -13,7 +14,11 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
 
-DOCS = Path(__file__).resolve().parent.parent / "docs"
+TESTS = Path(__file__).resolve().parent
+DOCS = TESTS.parent / "docs"
+DEF = (DOCS / "sk75.json").read_text()
+# Zwei Schnittstellen wie beim Original: VIA (0xFF60) und Update (0xFFEF)
+SK75 = [{"productId": 0x5055, "seiten": [[0xFFEF, 1]]}, {"productId": 0x5055, "seiten": [[0xFF60, 0x61]]}]
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent / "screenshots")
 OUT.mkdir(parents=True, exist_ok=True)
 URL = "http://sk75.test/"
@@ -44,11 +49,23 @@ def ausliefern(route):
     route.fulfill(body=datei.read_bytes(), content_type=mimetypes.guess_type(datei.name)[0] or "application/octet-stream")
 
 
+def tastatur(ctx, geraete=SK75):
+    ctx.add_init_script(path=str(TESTS / "tastatur.js"))
+    ctx.add_init_script(f"SK75Test.einbauen({DEF}, {json.dumps(geraete)});")
+
+
+def verbinden(page):
+    page.wait_for_selector("#laden", state="detached")
+    page.click("#verbinden")
+    expect(page.locator("#nav")).to_be_visible()
+
+
 def oeffnen(p, geraet, sperre=False):
     # Eigener Browser je Durchlauf: mit --single-process lässt sich kein zweiter Kontext öffnen
     args = ["--single-process"] if os.environ.get("SK75_SINGLE_PROCESS") else []
     browser = p.chromium.launch(args=args)
     ctx = browser.new_context(**geraet)
+    tastatur(ctx)
     ctx.add_init_script(MITSCHNITT)
     if sperre:
         ctx.add_init_script(SPERRE)
@@ -56,9 +73,8 @@ def oeffnen(p, geraet, sperre=False):
     page = ctx.new_page()
     fehler = []
     page.on("pageerror", lambda e: fehler.append(str(e)))
-    page.goto(URL + "?demo")
-    expect(page.locator("#nav")).to_be_visible()
-    page.wait_for_selector("#laden", state="detached")
+    page.goto(URL)
+    verbinden(page)
     return browser, page, fehler
 
 
@@ -154,7 +170,7 @@ def ablauf(p, name, geraet):
 
     # 10. Profile überleben ein Neuladen
     page.reload()
-    expect(page.locator("#nav")).to_be_visible()
+    verbinden(page)
     page.click("nav [data-ansicht=profile]")
     expect(page.locator(".profil-name")).to_have_text(["Arbeit"])
 
@@ -172,9 +188,10 @@ def ablauf(p, name, geraet):
     browser.close()
 
 
-with sync_playwright() as p:
-    ablauf(p, "mac", {"viewport": {"width": 1440, "height": 900}})
-    iphone = dict(p.devices["iPhone 13"])
-    iphone.pop("default_browser_type", None)
-    ablauf(p, "iphone", iphone)
-print("E2E ok – Screenshots in", OUT)
+if __name__ == "__main__":
+    with sync_playwright() as p:
+        ablauf(p, "mac", {"viewport": {"width": 1440, "height": 900}})
+        iphone = dict(p.devices["iPhone 13"])
+        iphone.pop("default_browser_type", None)
+        ablauf(p, "iphone", iphone)
+    print("E2E ok – Screenshots in", OUT)

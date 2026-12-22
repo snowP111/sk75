@@ -1,12 +1,14 @@
-// Tests für Sicherung und Profile – laufen gegen die Demo-Tastatur aus via.js.
+// Tests für Sicherung und Profile – laufen gegen die nachgebaute Tastatur aus tastatur.js.
 // Start: node --test tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Via, MockTransport, CMD } from "../docs/via.js";
+import { Via, CMD } from "../docs/via.js";
+import "./tastatur.js";
 import { encode, decode } from "../docs/macros.js";
 import { sammeln, pruefen, unterschiede, schreiben, alsText, dateiname, profileLesen, profilMerken, profilLoeschen } from "../docs/backup.js";
 
+const { MockTransport } = globalThis.SK75Test;
 const def = JSON.parse(readFileSync(new URL("../docs/sk75.json", import.meta.url)));
 
 async function tastatur() {
