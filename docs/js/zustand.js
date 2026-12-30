@@ -50,16 +50,21 @@ export function rueck(vor = false) {
   const von = vor ? Z.redo : Z.undo, nach = vor ? Z.undo : Z.redo; if (!von.length || geraet.schreibt) return;
   nach.push(new Map(Z.wartet)); Z.wartet = von.pop(); bereinige(); male(); melde(vor ? "Wiederholt" : "Rückgängig gemacht");
 }
+// Erst nach dem laufenden Klick zeigen: Der kann selbst aus einem Dialog kommen, der sich danach schließt
+const warneAusweg = (titel, text, knoepfe = [["Verstanden", () => {}]], abbrechen = "Schließen") => setTimeout(() => frage(titel, text, knoepfe, { abbrechen }));
+const AUSGESPERRT = "Danach ließe sich keine Taste mehr ändern, auch nicht zurück.";
 export async function speichere() {
   if (geraet.schreibt || (!Z.wartet.size && !offen())) return;
   if (!geraet.lesbar) return melde("Erst Fn + Esc drücken", "schloss");
   const liste = [...Z.wartet].map(([k, b]) => { const [e, p] = k.split(":").map(Number); return { k, e, p, b, text: `${wo(k)} = ${zeig(b).t}` }; });
+  const fehlt = geraet.aussperrung(liste); if (fehlt) return void warneAusweg("Nicht gespeichert: Du würdest dich aussperren", `${fehlt} ${AUSGESPERRT}`);
   Z.bestaetigt = 0; Z.gesamt = liste.length; Z.undo = []; Z.redo = []; Z.abbruch = null; const fertig = new Set();
   const lauf = geraet.schreibeTasten(liste, (x) => { fertig.add(x.k); Z.wartet.delete(x.k); Z.bestaetigt++; beiGeschrieben.tu(liste.length); male(); });
   male(); const r = await lauf;
   if (r.abbruch) {
     Z.abbruch = { ...r.abbruch, halt: r.abbruch.bei?.k ?? null, liste: liste.map(({ k }) => ({ k, ok: fertig.has(k) })) };
-    if (!Z.abbruch.halt) { Z.abbruch = null; melde(r.abbruch.grund, "warn", 6000); }
+    if (r.abbruch.ausweg) { Z.abbruch = null; warneAusweg("Nicht dauerhaft gespeichert: Du würdest dich aussperren", `Die Tastatur hat ${mehrzahlTasten(r.abgelehnt.length)} nicht angenommen. ${r.abbruch.grund} Bis zum Neustart gilt das trotzdem, also verwerfen oder eine andere Taste dafür wählen.`, [["Verwerfen", () => { verwerfe(); }]], "Später"); }
+    else if (!Z.abbruch.halt) { Z.abbruch = null; melde(r.abbruch.grund, "warn", 6000); }
   } else {
     if (r.dauerhaft) Z.gesichert = zeit();
     if (r.abgelehnt.length) { frage(`${mehrzahl(r.abgelehnt.length, "Taste", "Tasten")} nicht angenommen`, `${r.ok} gespeichert. Diese warten weiter, eine andere Belegung wählen oder zurücknehmen: ${r.abgelehnt.slice(0, 12).map((x) => `${wo(x.k)} (${x.grund})`).join(", ")}${r.abgelehnt.length > 12 ? " …" : ""}`, [["Verstanden", () => {}]], { abbrechen: "Schließen" }); }
@@ -120,6 +125,8 @@ export async function wechsle(id) {
   if (!geraet.verbunden) return melde("Erst die Tastatur verbinden", "anschluss");
   if (geraet.schreibt) return melde("Hirte schreibt gerade", "uhr");
   if (p.tasten && !geraet.lesbar) return frage("Tasten sind gesperrt", `„${kurz(p.name, 40)}“ enthält auch Tasten. Erst Fn + Esc drücken, dann wechselt Hirte alles. Oder jetzt nur das Licht.`, [["Nur Licht wechseln", () => { tuWechsel(p, false); }]]);
+  const neu = unterschied(p).tasten, fehlt = neu?.length ? geraet.aussperrung(neu) : null; // vor allem anderen, auch vor dem Licht
+  if (fehlt) return warneAusweg("Nicht gewechselt: Du würdest dich aussperren", `Mit „${kurz(p.name, 40)}“: ${fehlt} ${AUSGESPERRT}`);
   if (Z.wartet.size) return frage(`${mehrzahl(Z.wartet.size, "Taste wartet", "Tasten warten")} noch`, `Vor dem Wechsel zu „${kurz(p.name, 40)}“: Was soll mit den Änderungen passieren?`, [["Verwerfen", () => { Z.wartet.clear(); tuWechsel(p); }], [profil(Z.aktiv) ? `In „${kurz(profil(Z.aktiv).name, 18)}“ sichern` : "Als neues Profil sichern", () => { const s = stand(), a = profil(Z.aktiv); a ? Object.assign(a, { ...s, makros: a.makros }) : legeAn({ name: "Vor dem Wechsel", farbe: 5, ...s }); sichereListe(); Z.wartet.clear(); tuWechsel(p); }]]);
   return tuWechsel(p);
 }

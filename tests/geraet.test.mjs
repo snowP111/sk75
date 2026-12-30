@@ -119,8 +119,8 @@ test("Schreiben: je Taste zurücklesen, dann dauerhaft speichern", async () => {
 });
 test("Schreiben: ab zwölf in Gruppen, ein ganzes Profil bleibt schnell", async () => {
   const { t, geraet: g } = await verbinde(); t.rpc.length = 0;
-  const l = T.map((_, p) => ({ e: 0, p, b: taste(0x70004 + p % 26) })), r = await g.schreibeTasten(l);
-  assert.equal(r.ok, 82); assert.equal(t.rpc.filter((x) => x.feld === 1).length, 7); assert.equal(t.gespeichert, 1); sauber(t);
+  const l = T.map((_, p) => ({ e: 0, p, b: taste(0x70004 + p % 26) })).filter((x) => x.p !== POS.get("Fn")), r = await g.schreibeTasten(l);
+  assert.equal(r.ok, 81); assert.equal(t.rpc.filter((x) => x.feld === 1).length, 7); assert.equal(t.gespeichert, 1); sauber(t);
 });
 test("Schreiben: neue Ebene wird erst beim Speichern angelegt", async () => {
   const { t, geraet: g } = await verbinde(); assert.deepEqual(g.ebenenNummern(), [0, 1, 2, 3]);
@@ -131,6 +131,17 @@ test("Schreiben: abgelehnte und verbogene Tasten gelten nicht als geschrieben", 
   const r = await g.schreibeTasten([1, 3, 5, 7].map((p) => ({ e: 0, p, b: taste(0x70029) })), (x) => durch.push(x.p));
   assert.deepEqual(durch, [1, 7]); assert.deepEqual(r.abgelehnt.map((x) => [x.p, x.grund]), [[3, "Wert ungültig"], [5, "kam anders zurück"]]); assert.ok(r.dauerhaft);
   const fremd = await g.schreibeTasten([{ e: 0, p: 9, b: { v: "Gibt es nicht", p1: 0, p2: 0 } }]); assert.match(fremd.abgelehnt[0].grund, /kennt/);
+});
+test("Aussperren: ohne Weg zu Studio Unlock geht kein Byte hinaus", async () => {
+  const fn = { v: "Momentary Layer", p1: 1, p2: 0 }, frei = { v: "Studio Unlock", p1: 0, p2: 0 }, strg = taste(0x700e4), F = POS.get("Fn"), G = POS.get("AltGr"), E = POS.get("Esc"); let { t, geraet: g } = await verbinde();
+  for (const [l, warum] of [[[{ e: 0, p: F, b: strg }], /Es fehlt: Fn · Ebene 1/], [[{ e: 1, p: E, b: taste(0x70029) }], /auf keiner Taste.*Es fehlt: Esc · Ebene 2/], [[{ e: 0, p: F, b: strg }, { e: 0, p: E, b: fn }], /keine andere Taste führt dorthin.*Fn · Ebene 1/]]) {
+    t.rpc.length = 0; await assert.rejects(g.schreibeTasten(l), (e) => e.art === "ausweg" && warum.test(e.message)); assert.equal(t.rpc.length, 0); assert.equal(g.schreibt, false); sauber(t);
+  }
+  const um = [{ e: 0, p: F, b: taste(0x700e6) }, { e: 0, p: G, b: fn }]; assert.equal((await g.schreibeTasten(um)).ok, 2); assert.equal(t.gespeichert, 1); // Fn umgezogen
+  ({ t, geraet: g } = await verbinde()); assert.equal((await g.schreibeTasten([{ e: 0, p: F, b: strg }, { e: 0, p: 3, b: frei }])).ok, 2); // direkt auf der Basis
+  ({ t, geraet: g } = await verbinde()); assert.equal((await g.schreibeTasten([{ e: 0, p: F, b: { ...fn, p1: 2 } }, { e: 2, p: 3, b: frei }])).ok, 2); // auf einer neuen Ebene
+  // Die Tastatur nimmt das neue Fn nicht an: Das alte ist weg, also nichts dauerhaft machen
+  ({ t, geraet: g } = await verbinde()); t.stoerung.lehneAb = G; const r = await g.schreibeTasten(um); assert.ok(r.abbruch.ausweg); assert.equal(r.dauerhaft, false); assert.equal(t.gespeichert, undefined); assert.equal(g.ungesichert, true); await g.verwerfe(); assert.equal(t.gilt(0, F)[0], "Momentary Layer"); sauber(t);
 });
 test("Abbruch: Kabel weg, danach fertig speichern oder verwerfen", async () => {
   for (const weg of ["speichern", "verwerfen"]) {

@@ -94,8 +94,8 @@ function waehleTasten(liste, dazu, einzeln) {
   if (dazu) for (const i of liste) einzeln && Z.gewaehlt.has(i) ? Z.gewaehlt.delete(i) : Z.gewaehlt.add(i); else Z.gewaehlt = new Set(liste);
   Z.halt = {}; maleTasten();
 }
-function wieAufgedruckt() { // rechts der Leertaste „Fn, Strg“ statt „AltGr, Fn“
-  merke(); Z.wartet.set(schluessel(0, POS.get("AltGr")), { v: "Momentary Layer", p1: geraet.ebenen[1]?.id ?? 1, p2: 0 }); Z.wartet.set(schluessel(0, POS.get("Fn")), taste(0x700e4)); bereinige(); Z.ebene = 0; male(); melde("Links Fn, rechts Strg: wartet auf „Speichern“", "tasten", 4000);
+function wieAufgedruckt() { // Beschriftung „Fn, Strg“ statt „AltGr, Fn“. Rechts kommt trotzdem AltGr hin: Ohne fehlen auf Deutsch @, €, \, [ ] und { }
+  merke(); Z.wartet.set(schluessel(0, POS.get("AltGr")), { v: "Momentary Layer", p1: geraet.ebenen[1]?.id ?? 1, p2: 0 }); Z.wartet.set(schluessel(0, POS.get("Fn")), taste(0x700e6)); bereinige(); Z.ebene = 0; male(); melde("Links Fn, rechts AltGr statt Strg, sonst fehlen @ € \\ [ ] { }", "tasten", 6000);
 }
 export function starteTest() { Z.test = new Set(); Z.unten.clear(); document.activeElement?.blur(); male(); }
 export function maleTasten() {
@@ -107,7 +107,7 @@ export function maleTasten() {
   kopfzeile("tasten", [seg(nummern.map((id, i) => [i, h("span", { class: "pixel" }, String(i + 1)), { Base: "Basis" }[geraet.ebenen?.[i]?.name] ?? (geraet.ebenen?.[i]?.name || (geraet.ebenen && !geraet.ebenen[i] ? "frei" : i === 0 ? "Basis" : i === 1 ? "Fn" : ""))]), Z.ebene, (i) => { Z.ebene = i; male(); }, "Ebene"),
     h("button", { class: "knopf still rund", "aria-label": "Rückgängig", title: `Rückgängig (${STRG} + Z)`, "data-f": "undo", disabled: !Z.undo.length || geraet.schreibt, onclick: () => rueck() }, ico("zurueck")),
     h("button", { class: "knopf still rund", "aria-label": "Wiederholen", title: `Wiederholen (${STRG} + Y)`, "data-f": "redo", disabled: !Z.redo.length || geraet.schreibt, onclick: () => rueck(true) }, ico("vor"))],
-    () => [[Z.test ? "Tastentest beenden" : "Tastentest", "tasten", () => (Z.test ? ((Z.test = null), male()) : starteTest())], frei && ["Alle Tasten der Ebene wählen", "ok", () => { Z.gewaehlt = new Set(GRUPPEN.Alle); male(); }], seltsam && ["Fn und Strg rechts wie aufgedruckt", "tausch", wieAufgedruckt],
+    () => [[Z.test ? "Tastentest beenden" : "Tastentest", "tasten", () => (Z.test ? ((Z.test = null), male()) : starteTest())], frei && ["Alle Tasten der Ebene wählen", "ok", () => { Z.gewaehlt = new Set(GRUPPEN.Alle); male(); }], seltsam && ["Aufdruck „Fn, Strg“: links Fn, rechts AltGr (für @ € \\ [ ] { })", "tausch", wieAufgedruckt],
       n && !geraet.schreibt && ["Alle Änderungen zurücknehmen", "weg", () => zuruecknehmen(), true], unfest && ["Auf der Tastatur verwerfen …", "weg", frageVerwerfen, true]].filter(Boolean), haupt);
   maleBrett("tasten");
   if (Z.test) return fuelle("tasten", h("div", { class: "rollt" }, h("h2", {}, "Tastentest"), hinweis("Jede Taste einmal drücken. Gedrückte werden hell, geprüfte bleiben petrol. Fn und Tasten, die der Rechner selbst abfängt, melden sich hier nicht."), h("div", { class: "pixel gross-pixel" }, `${Z.test.size}/82`), h("button", { class: "knopf", "data-f": "testende", onclick: () => { Z.test = null; male(); } }, "Beenden")));

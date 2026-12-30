@@ -2,7 +2,8 @@
 import { Konsole, SmpFehler } from "./smp.js";
 import { Studio, StudioFehler } from "./studio.js";
 import { warte, Getrennt, KeineAntwort } from "./leitung.js";
-import { Verhalten, gleich as gleicheBelegung } from "./belegung.js";
+import { Verhalten, zeige, gleich as gleicheBelegung } from "./belegung.js";
+import { danach, aussperrung } from "./ausweg.js";
 import { gleich as gleicherWert } from "./einstellungen.js";
 import { ANZAHL } from "./tastatur.js";
 
@@ -233,12 +234,15 @@ export class Geraet {
     for (let i = 0, n = 0; n < frei && i < 16; i++) if (!ids.includes(i)) { ids.push(i); n++; }
     return ids;
   }
+  // Käme man mit dieser Belegung noch zu „Studio Unlock“? → null oder ein Text, welche Taste fehlt
+  aussperrung(liste) { return aussperrung(danach(this.ebenen, liste.filter((x) => this.verhalten.zu(x.b)), this.ebenenNummern()), this.ebenen, (b) => zeige(b, this.verhalten)); }
   // liste: [{ e (Platz der Ebene), p (Taste), b (Belegung) }]. bestaetigt(eintrag) kommt erst nach dem Zurücklesen.
   // → { ok, abgelehnt: [{ ...eintrag, grund }], abbruch: null | { bei, grund, gesperrt }, dauerhaft }
   async schreibeTasten(liste, bestaetigt = () => {}) {
     if (!this.lesbar) throw new Hinderung("gesperrt", "Tasten sind nicht lesbar. Erst Fn + Esc drücken.");
     if (this.schreibt) throw new Hinderung("beschaeftigt", "Hirte schreibt gerade.");
-    this.schreibt = true;
+    const fehlt = this.aussperrung(liste); if (fehlt) throw new Hinderung("ausweg", fehlt);
+    const vorher = this.ebenen; this.schreibt = true;
     const erg = { ok: 0, abgelehnt: [], abbruch: null, dauerhaft: false }, breite = liste.length < GRUPPE ? 1 : GRUPPE; let bei = null;
     try {
       const plaetze = [...new Set(liste.map((x) => x.e))].sort();
@@ -265,11 +269,13 @@ export class Geraet {
         }
       }
       bei = null;
+      // Lehnt die Tastatur einzelne Tasten ab, kann der Weg trotz der Prüfung oben fehlen: dann nicht dauerhaft machen
+      const zu = aussperrung(this.ebenen, vorher, (b) => zeige(b, this.verhalten)); if (zu) throw new Hinderung("ausweg", zu);
       if (erg.ok || this.ungesichert) await this.sichere();
       erg.dauerhaft = true;
     } catch (e) {
       if (!(e instanceof Getrennt || e instanceof KeineAntwort || e instanceof StudioFehler || e instanceof Hinderung)) throw e;
-      erg.abbruch = { bei, grund: e.message, gesperrt: !!e.gesperrt };
+      erg.abbruch = { bei, grund: e.message, gesperrt: !!e.gesperrt, ausweg: e.art === "ausweg" };
       if (e.gesperrt) this.gesperrt = true;
     } finally { this.schreibt = false; }
     return erg;

@@ -9,6 +9,7 @@
 ## Aufgaben
 - [ ] Hirte an der echten Tastatur prüfen, Liste im PR (Lucas) ➕ 2026-12-30
 - [ ] Wischen mit zwei Fingern ausprobieren (Lucas) ➕ 2026-12-30
+- [ ] Bedientest „Tastentest zählt“ schlägt zeitweise fehl (2 von 5 Läufen, schon vor der Aussperr-Prüfung), Ursache offen ➕ 2026-12-30
 - [ ] Makros zur Laufzeit: eigene Firmware (Auftrag 2) ➕ 2026-12-30
 
 ## Entscheidungen
@@ -21,3 +22,5 @@
 - 2026-12-30: Einzelne Tasten leuchten nur, solange Hirte offen ist. Ein Web Worker frischt alle 10 s auf, weil Chrome Zeitgeber im Hintergrund bremst. Je Paket höchstens 48 Tasten.
 - 2026-12-30: Nur ein Tab spricht mit der Tastatur (Web Lock). Der zweite kann sie übernehmen.
 - 2026-12-30: Profile liegen im Browser (`localStorage`), Dateien haben Format `hirte`, Version 1.
+- 2026-12-30: Hirte schreibt nur, wenn danach noch ein Weg zu „Studio Unlock“ bleibt (`docs/js/ausweg.js`). Geprüft vor dem ersten Byte und noch einmal vor `save_changes`, falls die Tastatur einzelne Tasten ablehnt.
+- 2026-12-30: Aufdruck „Fn, Strg“: Rechts kommt AltGr hin, sonst fehlen @, €, \, [ ] und { }. Strg rechts nur von Hand.
