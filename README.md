@@ -1,19 +1,21 @@
 # SK75
 
-Eigener Treiber für die Womier SK75 (USB-ID `320F:5055`) – Tasten, Ebenen, Licht und Makros über das VIA-Protokoll, direkt im Browser.
+**Hirte**, ein eigener Treiber für die Womier SK75 (ISO-DE) mit der offenen Firmware [ZMK v0.5.1](https://github.com/jfiedelak/rainy75-sk75-zmk): Tasten, Licht und Profile, direkt im Browser.
 
-**Öffnen:** https://snowp111.github.io/sk75/ – in Chrome oder Edge (Safari kann kein WebHID). Tastatur per Kabel anschließen und auf kabelgebunden stellen.
+**Öffnen:** https://snowp111.github.io/sk75/ in Chrome oder Edge am Rechner. Tastatur per Kabel anschließen und auf USB stellen, dann „Scannen“. Für die Tasten einmal Fn + Esc drücken.
 
-- `docs/` – der Treiber (statische Seite, GitHub Pages)
-- `docs/sk75.json` – Womiers VIA-Definition (Layout, Licht-Effekte)
-- `docs/flashen.html` – Vorbereitung für die offene ZMK-Firmware: Check (liest nur), Bauform (ISO/ANSI), Checkliste, Ablauf und Rückweg. Geflasht wird im [WebFlasher](https://github.com/jfiedelak/rainy75-sk75-zmk) des Firmware-Projekts.
-- `docs/backup.js` – Sicherung als JSON (alle Ebenen, Licht, Makros), Vorschau der Unterschiede, Profile im Browser
+![Hirte, Ansicht Tasten](docs/screenshots/2-tasten.png)
 
-**Profile und Sicherung** (Ansicht „Profile“): aktuellen Stand unter einem Namen speichern und per Klick wechseln (es werden nur die Unterschiede geschrieben) · „Alles sichern“ lädt eine JSON-Datei herunter · „Datei laden“ zeigt erst alle Änderungen und schreibt nach Bestätigung.
+- `docs/` ist die ganze App (statische Seite, GitHub Pages), reines JavaScript ohne Bauschritt und ohne Verbindung ins Internet.
+  - `js/geraet.js` Verbinden, Lesen, Schreiben mit Zurücklesen · `js/smp.js` Licht und Einstellungen (SMP, Gruppen 65 und 67) · `js/studio.js` Tasten (ZMK Studio) · `js/erlaubt.js` lässt nur erlaubte Befehle durch
+  - `js/profile.js` Profile und Dateien · `js/alt.js` Sicherungen des früheren Treibers · `js/effekte.js` rechnet die Effekte der Firmware nach
+  - `vendor/` fremde Bibliothek und Schriften, je mit Herkunft und Lizenz
+- `docs/flashen.html` bereitet das Flashen vor: Check (liest nur), Bauform, Checkliste, Ablauf und Rückweg. Geflasht wird im WebFlasher des Firmware-Projekts.
+- [DESIGN.md](DESIGN.md) Gestaltung · [STAND.md](STAND.md) Stand und Entscheidungen
 
-**Tests:**
-- `node --test tests/*.test.mjs` – Logik gegen die nachgebaute Tastatur (`tests/tastatur.js`)
-- `python3 tests/e2e_backup.py` – Oberfläche mit Playwright (Mac + iPhone); `navigator.hid` ist durch die nachgebaute Tastatur ersetzt. Screenshots in `tests/screenshots/`
-- `python3 tests/e2e_flashen.py` – Seite „Flashen“: Check sendet nichts, Link erst nach allen Schritten
+**Tests** (nachgebaute Tastatur in `tests/nachbau.js`, beide Anschlüsse):
+- `node --test tests/*.test.mjs` Protokoll, Gerät, Profile, Dateien
+- `PW=<Ordner mit playwright-core> node tests/hirte.e2e.mjs` Bedienung, dazu `tests/flashen.e2e.mjs`
+- `PW=… node tests/bilder.mjs` erneuert `docs/screenshots/`
 
-Eine eigene Firmware liegt nicht in diesem Repo. Nach dem Flashen von ZMK funktioniert dieser Treiber nicht mehr (ZMK spricht kein VIA).
+Hirte spricht die Gruppe 64 der Firmware und das Hochladen von Firmware nie an.
