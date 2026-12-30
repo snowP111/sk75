@@ -1,121 +1,41 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#09090a">
-  <title>SK75</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2309090a'/%3E%3Crect x='20' y='6' width='6' height='6' fill='%23e8253b'/%3E%3Ctext x='5' y='26' font-family='Helvetica' font-weight='700' font-size='14' fill='%23ebe9e4'%3EK%3C/text%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Hirte: Treiber für die Womier SK75</title>
+<meta name="description" content="Tasten, Licht und Profile der Womier SK75 ISO-DE mit ZMK, direkt im Browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2329102f'/%3E%3Cpath fill='%23f4ecdf' d='M4 4h6v1h1v5H3V5h1zM4 11h1v2H4zM9 11h1v2H9z'/%3E%3Cpath fill='%237d5a86' d='M11 5h3v3h-3z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="hirte.css">
+<script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <div id="laden" aria-hidden="true">
-    <div class="marke">SK75<i></i></div>
-    <div class="ladelinie"><b></b></div>
-  </div>
-
-  <header class="kopf">
-    <div class="marke">SK75<i></i></div>
-    <nav id="nav" hidden>
-      <button data-ansicht="tasten" aria-current="true">Tasten</button>
-      <button data-ansicht="licht">Licht</button>
-      <button data-ansicht="makros">Makros</button>
-      <button data-ansicht="profile">Profile</button>
-    </nav>
-    <span id="status" class="label"></span>
-    <a class="kopf-link" href="flashen.html">Flashen</a>
-  </header>
-
-  <main>
-    <section id="start" class="ansicht">
-      <p class="label rot">Womier SK75 · Treiber</p>
-      <h1>Deine Tastatur.<br><em>Deine</em> Regeln.</h1>
-      <div class="aktionen">
-        <button id="verbinden" class="knopf haupt">Verbinden <span>→</span></button>
-      </div>
-      <p id="kein-hid" class="gedaempft" hidden>Dieser Browser kann nicht mit Tastaturen sprechen – Chrome oder Edge öffnen.</p>
-    </section>
-
-    <section id="tasten" class="ansicht" hidden>
-      <div class="zeile-kopf">
-        <div id="ebenen" class="umschalter" role="tablist" aria-label="Ebene"></div>
-        <div id="sprache" class="umschalter klein" aria-label="Beschriftung">
-          <button data-de="1" aria-pressed="true">DE</button><button data-de="0">US</button>
-        </div>
-      </div>
-      <div id="tastatur" class="tastatur"></div>
-      <div id="auswahl" class="auswahl">
-        <p class="label" id="auswahl-titel">Taste wählen</p>
-      </div>
-      <div id="codes" hidden>
-        <input id="suche" type="search" placeholder="Suchen" autocomplete="off">
-        <div id="gruppen"></div>
-      </div>
-    </section>
-
-    <section id="licht" class="ansicht" hidden>
-      <div class="raster">
-        <div>
-          <p class="label">Effekt</p>
-          <div id="effekte" class="liste"></div>
-        </div>
-        <div class="regler">
-          <label class="label" for="hell">Helligkeit <output id="hell-wert"></output></label>
-          <input id="hell" type="range" min="0" max="9" step="1">
-          <label class="label" for="tempo">Tempo <output id="tempo-wert"></output></label>
-          <input id="tempo" type="range" min="0" max="4" step="1">
-          <label class="label" for="farbe">Farbe</label>
-          <input id="farbe" type="color">
-        </div>
-      </div>
-    </section>
-
-    <section id="makros" class="ansicht" hidden>
-      <div class="zeile-kopf">
-        <p class="label">Makros <span id="makro-platz" class="gedaempft"></span></p>
-        <button id="makro-speichern" class="knopf haupt">Speichern</button>
-      </div>
-      <div id="makro-liste" class="liste"></div>
-    </section>
-
-    <section id="profile" class="ansicht" hidden>
-      <div class="raster">
-        <div>
-          <p class="label">Profile</p>
-          <form id="profil-form" class="profil-neu">
-            <input id="profil-name" type="text" placeholder="Name, z. B. Arbeit" maxlength="40" autocomplete="off" required>
-            <button class="knopf haupt">Speichern <span>→</span></button>
-          </form>
-          <div id="profil-liste" class="liste"></div>
-          <p id="profil-leer" class="gedaempft">Noch keine Profile.</p>
-        </div>
-        <div>
-          <p class="label">Datei</p>
-          <div class="datei">
-            <button id="sichern" class="textlink">Alles sichern <span>→</span></button>
-            <button id="datei-waehlen" class="textlink">Datei laden <span>→</span></button>
-            <input id="datei" type="file" accept=".json,application/json" hidden>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <dialog id="vorschau" aria-labelledby="vorschau-titel">
-    <p class="label rot">Vorschau</p>
-    <h2 id="vorschau-titel"></h2>
-    <p id="vorschau-summe" class="gedaempft"></p>
-    <div id="vorschau-liste"></div>
-    <div id="vorschau-fortschritt" class="fortschritt" hidden><b></b></div>
-    <div class="dialog-aktionen">
-      <button id="vorschau-schreiben" class="knopf haupt">In Tastatur schreiben <span>→</span></button>
-      <button id="vorschau-abbrechen" class="knopf">Abbrechen</button>
-    </div>
-  </dialog>
-
-  <div id="toast" role="status" popover="manual" hidden></div>
+<header class="oben">
+  <h1 class="marke"><span class="pixel">hirte</span><span class="leise klein">Womier SK75 · ISO-DE</span></h1>
+  <div class="kapsel" id="kapsel" role="status" aria-live="polite"></div>
+  <div class="neben"><a href="flashen.html">Firmware aufspielen</a></div>
+</header>
+<main class="buehne" id="buehne"><div class="bahn" id="bahn"></div></main>
+<section class="weide" id="weide" aria-label="Weide: was wartet und was gilt"></section>
+<section class="proto" id="proto" aria-label="Protokoll">
+  <div class="ziehen" id="ziehen" role="separator" aria-orientation="horizontal" aria-label="Höhe des Protokolls" tabindex="0"></div>
+  <div class="filter" id="filter"></div>
+  <div class="pl" id="pl" tabindex="0" role="listbox" aria-label="Befehle"></div>
+  <div class="detail" id="detail"></div>
+</section>
+<footer class="fuss">
+  <nav class="leiste" id="leiste" aria-label="Ansichten"></nav>
+  <button class="suchknopf" id="suchknopf" type="button" aria-label="Suchen, Strg + K" title="Suchen (Strg + K)"></button>
+</footer>
+<div popover id="menue" class="menue"></div>
+<div popover id="herde"></div>
+<dialog id="suche" aria-label="Suche"></dialog>
+<dialog id="frage" class="frage"></dialog>
+<dialog id="datei" aria-label="Datei laden"></dialog>
+<input type="file" id="dateiwahl" accept=".json,application/json" hidden>
+<div class="klein-schirm"><span class="pixel">hirte</span><span>Hirte braucht einen Rechner mit Chrome oder Edge, auf dem iPhone geht es nicht.</span></div>
+<noscript>Hirte braucht JavaScript.</noscript>
 </body>
 </html>

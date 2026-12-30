@@ -6,14 +6,12 @@
   <meta name="theme-color" content="#09090a">
   <title>SK75 flashen</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2309090a'/%3E%3Crect x='20' y='6' width='6' height='6' fill='%23e8253b'/%3E%3Ctext x='5' y='26' font-family='Helvetica' font-weight='700' font-size='14' fill='%23ebe9e4'%3EK%3C/text%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="kopf">
     <a class="marke" href="./">SK75<i></i></a>
-    <a class="kopf-link" href="./">Treiber</a>
+    <a class="kopf-link" href="./">Hirte</a>
     <a class="kopf-link" href="flashen.html" aria-current="page">Flashen</a>
   </header>
 
@@ -45,7 +43,7 @@
           <label><input type="radio" name="kleiner" value="ansi"><span>Nicht vorhanden</span></label>
         </fieldset>
         <div role="status"><div id="bauform" class="ergebnis" hidden><strong></strong><span></span></div></div>
-        <p id="iso-hinweis" hidden>Stehen rechts der Leertaste „Fn, Strg“ statt „AltGr, Fn“, müssen diese zwei Tasten nach dem Flashen in ZMK Studio umgelegt werden. Bis dahin wirkt die rechte der beiden als Fn (ZMK Studio entsperren: Fn + Esc).</p>
+        <p id="iso-hinweis" hidden>Stehen rechts der Leertaste „Fn, Strg“ statt „AltGr, Fn“, wirkt nach dem Flashen zuerst die rechte der beiden als Fn. In Hirte unter „Tasten“ legt „⋯“ mit „Fn und Strg rechts wie aufgedruckt“ beide um.</p>
         <div id="datei-info" hidden>
           <p class="label">Aus dem <a href="https://github.com/jfiedelak/rainy75-sk75-zmk/releases/tag/v0.5.1" target="_blank" rel="noopener noreferrer">Release v0.5.1</a> laden</p>
           <p class="datei-name">bridge_ota.bin<br><span class="firmware"></span></p>
@@ -57,11 +55,11 @@
       <h2 id="t-liste">Checkliste</h2>
       <div>
         <div class="haken">
-          <label><input type="checkbox" name="sicherung"><span>Einstellungen mit „Alles sichern“ gespeichert<span class="neben"><a href="./">Im Treiber</a> unter „Profile“</span></span></label>
+          <label><input type="checkbox" name="sicherung"><span>Eigene Tasten gesichert oder notiert<span class="neben">Eine Sicherung aus dem früheren Treiber (sk75-JJJJ-MM-TT.json) lädt Hirte nach dem Flashen unter „Profile“. Ohne Sicherung: Belegung im Treiber von Womier abfotografieren.</span></span></label>
           <label><input type="checkbox" name="rueckweg"><span>Firmware-Datei von Womier als Rückweg vorhanden<span class="neben">Aus dem offiziellen Womier-Discord, passend zu ISO oder ANSI</span></span></label>
           <label><input type="checkbox" name="kabel"><span>Kabel direkt am Rechner, Funkschalter unter CapsLock aus<span class="neben">Kein Hub, keine Dockingstation</span></span></label>
           <label><input type="checkbox" name="zweite"><span>Zweite Tastatur bereit</span></label>
-          <label><input type="checkbox" name="risiko"><span>Risiken gelesen<span class="neben">Die Tastatur kann unbrauchbar werden. Der eigene Treiber geht danach nicht mehr.</span></span></label>
+          <label><input type="checkbox" name="risiko"><span>Risiken gelesen<span class="neben">Die Tastatur kann unbrauchbar werden. Danach ist Hirte der Treiber, der von Womier geht nicht mehr.</span></span></label>
         </div>
       </div>
     </section>
