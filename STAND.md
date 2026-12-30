@@ -1,19 +1,21 @@
 # SK75 – Stand
 
 ## Stand
-- Treiber (Tasten, Licht, Makros, Profile, Sicherung) läuft auf GitHub Pages und spricht mit der Original-Firmware über VIA/WebHID. Tasten und Licht sind an der echten Tastatur getestet, Sicherung/Profile noch nicht.
-- Kein Demo-Modus mehr. Die nachgebaute Tastatur liegt in `tests/tastatur.js`.
-- `docs/flashen.html` bereitet das Flashen der offenen ZMK-Firmware vor (`jfiedelak/rainy75-sk75-zmk`, v0.5.1). Geflasht wurde noch nichts; den Check an der echten Tastatur gab es noch nicht.
+- Auf der Tastatur läuft seit 30.12.2026 die offene Firmware ZMK v0.5.1 (`sk75-iso-rf24g`, ISO-DE, 82 Tasten). VIA gibt es damit nicht mehr, der alte Treiber in `docs/` (außer `flashen.html`) spricht ins Leere.
+- Neuer Treiber „Hirte“ (Arbeitsname), Richtung „Nachtweide“: **Stufe 1 (Entwurf) fertig**, `docs/entwurf.html` mit erfundenen Daten, Bilder in `docs/screenshots/entwurf-*.png`. Zustände über den Knopf oben rechts oder `#getrennt`, `#gesperrt`, `#normal`, `#abbruch`, `#herde`, `#einzel`, `#makros`, `#viele`, `#datei`.
+- Stufe 2 (Umsetzung) beginnt erst nach Lucas' Ja.
 
 ## Aufgaben
-- [ ] Sicherung/Profile an der echten Tastatur testen (Windows, Chrome/Edge), vor allem Licht-Reihenfolge und Makro-Schreiben ➕ 2026-12-19
-- [ ] Check auf der Seite „Flashen“ an der echten Tastatur ausführen ➕ 2026-12-22
-- [ ] Variante (ISO-DE oder ANSI) an der Tastatur ablesen ➕ 2026-12-22
-- [ ] Original-Firmware von Womier besorgen (offizieller Discord) ➕ 2026-12-22
-- [ ] Entscheiden, ob geflasht wird; wenn ja, nach der Seite „Flashen“ ➕ 2026-12-22
+- [ ] Entwurf ansehen und entscheiden: Ja zu Stufe 2, Name „Hirte“ (Lucas) ➕ 2026-12-30
+- [ ] Stufe 2: Hirte umsetzen, VIA-Teil, `entwurf.html` und Entwurfsbilder entfernen ➕ 2026-12-30
+- [ ] Prüfen, ob die Tastatur nach jeder Taste `get_keymap` schnell genug beantwortet ➕ 2026-12-30
+- [ ] Makros zur Laufzeit: eigene Firmware (Auftrag 2) ➕ 2026-12-30
 
 ## Entscheidungen
-- 2026-12-19: Beim Laden und Profilwechsel nur Unterschiede schreiben (schneller, weniger EEPROM-Zugriffe).
 - 2026-12-22: Kein eigener Flasher und keine Firmware-Dateien im Repo; geflasht wird im WebFlasher des Firmware-Projekts.
-- 2026-12-22: Empfohlen sind die `-rf24g`-Dateien, weil nur diese Variante bei ISO-DE an Hardware geprüft ist.
-- 2026-12-22: Der Check öffnet das Gerät nicht und sendet nichts. Er beweist weder Variante noch Chip.
+- 2026-12-30: Gestaltung „Nachtweide“ (Lucas): Grund Pflaume, Petrol = Tasten, Rosa = Licht, Ocker = Verbindung, Orangerot nur für Fehler, Farbe immer mit Zeichen und Wort.
+- 2026-12-30: Tasten warten vor dem Gatter bis zum Hauptknopf. Jede wird geschrieben (`set_layer_binding`), zurückgelesen (`get_keymap`) und geht erst dann durch. Dauerhaft werden alle zusammen mit `save_changes`. Bricht es vorher ab, sind bestätigte Tasten nur vorläufig, und das steht so da.
+- 2026-12-30: Licht gilt sofort und braucht kein Gatter. Der laufende Effekt ist nachgerechnet und heißt „berechnet“, weil die Firmware keine Farben je Taste meldet.
+- 2026-12-30: Ohne Fn + Esc gibt die Firmware auch die Belegung nicht heraus; dann zeigt Hirte nur den Aufdruck.
+- 2026-12-30: Gruppe 64 und Firmware-Upload werden nie angesprochen, nur 65, 67 und Studio.
+- 2026-12-30: Schriften liegen lokal in `docs/vendor/schriften/` (Iosevka, Jersey 10, beide OFL).

