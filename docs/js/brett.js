@@ -9,7 +9,7 @@ export const bretter = {};
 export let zieht = false;
 const PFEIL = { "↑": "hoch", "↓": "runter", "←": "links", "→": "rechts" };
 function beschrifte(el, l, s) {
-  const teil = (x) => { const m = /^(Bild )?([↑↓←→])$/.exec(x || ""); return m ? [m[1] ? "Bild" : null, ico(PFEIL[m[2]])].filter(Boolean) : [x]; };
+  const teil = (x) => { const m = /^(\S+ )?([↑↓←→])$/.exec(x || ""); return m ? [m[1]?.trim(), ico(PFEIL[m[2]])].filter(Boolean) : [x]; };
   el.replaceChildren(...[s && s.length === 1 ? h("small", {}, s) : null, h("b", {}, teil(l)), s && s.length > 1 ? h("small", {}, s) : null].filter(Boolean));
 }
 export function brett(name, klick) {

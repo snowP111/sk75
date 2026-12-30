@@ -47,7 +47,7 @@ const HID = new Map(T.filter((t) => t.hid).map((t) => [t.hid, [t.l, t.s, t.l]]))
 for (let i = 0; i < 12; i++) HID.set(0x68 + i, ["F" + (13 + i), null, "F" + (13 + i)]);
 for (let i = 0; i < 10; i++) HID.set(0x59 + i, ["Num " + (i + 1) % 10, null, "Ziffernblock " + (i + 1) % 10]);
 HID.set(0xe5, ["Shift R", null, "Shift rechts"]);
-const GERAET = new Map([[0xb6, "Zurück", "voriger Titel"], [0xb5, "Weiter", "nächster Titel"], [0xcd, "Play", "Wiedergabe / Pause"], [0xb7, "Stopp", "Wiedergabe stoppen"], [0xe2, "Stumm", "Ton aus"], [0xea, "Leiser", "Ton leiser"], [0xe9, "Lauter", "Ton lauter"], [0x70, "Dunkler", "Bildschirm dunkler"], [0x6f, "Heller", "Bildschirm heller"], [0xb8, "Auswurf", "Auswerfen"], [0x192, "Rechner", "Taschenrechner öffnen"], [0x18a, "Mail", "Mailprogramm öffnen"], [0x194, "Dateien", "Dateien öffnen"], [0x221, "Suchen", "Suche öffnen"], [0x223, "Browser", "Startseite öffnen"]].map(([c, l, t]) => [c, [l, null, t]]));
+const GERAET = new Map([[0xb6, "Titel ←", "voriger Titel"], [0xb5, "Titel →", "nächster Titel"], [0xcd, "Play", "Wiedergabe / Pause"], [0xb7, "Stopp", "Wiedergabe stoppen"], [0xe2, "Ton aus", "Ton aus"], [0xea, "Ton −", "Ton leiser"], [0xe9, "Ton +", "Ton lauter"], [0x70, "Bild −", "Bildschirm dunkler"], [0x6f, "Bild +", "Bildschirm heller"], [0xb8, "Auswurf", "Auswerfen"], [0x192, "Rechner", "Taschenrechner öffnen"], [0x18a, "Mail", "Mailprogramm öffnen"], [0x194, "Dateien", "Dateien öffnen"], [0x221, "Suchen", "Suche öffnen"], [0x223, "Browser", "Startseite öffnen"]].map(([c, l, t]) => [c, [l, null, t]]));
 
 export const MODS = [["Strg", 1], ["Shift", 2], ["Alt", 4], ["Win", 8], ["Strg R", 16], ["Shift R", 32], ["AltGr", 64], ["Win R", 128]];
 // → { l kurz, s Zweitzeichen, t ausgeschrieben }
