@@ -88,8 +88,39 @@ svg.pix{display:block;shape-rendering:crispEdges}
 .vorlagen .vliste li.an .name span.t{padding:0}
 .vtun{display:flex;gap:8px;margin-top:8px}
 .vtun .knopf{flex:1;justify-content:center}
-@media(max-height:820px){.vorlagen{padding-block:4px}.vorlagen h3{margin-bottom:2px!important}.vliste{max-height:90px}.vliste+.vtun{margin-top:4px!important}}
+/* Wenig Höhe: Mit Lichtbildern bleibt von den Vorlagen eine Zeile, der Rest rollt */
+@media(max-height:820px){.bilder{padding-block:5px}.bkopf{margin-bottom:3px}.platz{min-height:48px;padding-block:2px}.bilder~.vorlagen .vliste{max-height:46px}.bilder~.vorlagen h3{display:none}.vorlagen{padding-block:4px}.vorlagen h3{margin-bottom:2px!important}.vliste{max-height:90px}.vliste+.vtun{margin-top:4px!important}}
 .panel h2{font-size:17px}
+/* Lichtbilder: vier Plätze, fest über den Vorlagen */
+.bilder{flex:none;padding:10px 14px;border-bottom:1px solid var(--linie)}
+.bkopf{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin-bottom:6px;min-height:20px}
+.bilder .bkopf h3{margin:0!important;padding:0!important;line-height:1.3}
+.bilder .bkopf .bstand:first-child{margin-left:0!important}
+.bilder .bstand{display:flex;align-items:center;gap:6px;font-size:14px;margin:0!important;margin-left:auto!important;line-height:1.3}
+.bstand svg{width:16px;height:16px}
+.bstand .knopf{color:var(--wolle)}
+.plaetze{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.platz{min-height:52px;padding:4px 2px 3px;border-radius:9px;background:var(--tief);display:grid;justify-items:center;align-content:center;gap:3px;min-width:0}
+.platz[aria-pressed=true]{background:var(--wolle);color:var(--tinte)}
+.minibild{display:block;width:66px;height:26px;flex:none;border-radius:3px;background:var(--tief)}
+span.minibild{display:grid;place-items:center;font-size:14px;color:var(--wolle2);box-shadow:inset 0 0 0 1px var(--linie)}
+.ptaste{display:flex;align-items:center;gap:3px;font-size:14px;line-height:1.1;white-space:nowrap}
+.ptaste svg{width:14px;height:14px;color:var(--pink)}
+.platz[aria-pressed=true] .ptaste svg{color:inherit}
+.pkopf{display:flex;align-items:center;justify-content:space-between;margin:-8px -8px 0 0}
+.pkopf+*{margin-top:0!important}
+.ptun{display:grid;gap:8px}
+.ptun .knopf,.quelle,.knopf.gefahr{justify-content:flex-start;width:100%}
+.knopf.gefahr{color:var(--fehler);margin-top:20px!important}
+.tauschbild{display:flex;align-items:center;gap:14px;margin-top:14px}
+.tauschbild .minibild{width:165px;height:65px;image-rendering:pixelated}
+.bilderreihe{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;margin-bottom:8px}
+.bilderreihe>span{display:grid;gap:3px;justify-items:center}
+.fw .punkte{list-style:disc;padding-left:20px;display:grid;gap:4px}
+#datei .hinweis{margin-block:8px}
+.zeilen .minibild{margin-block:4px}
+.block0{display:block;font-size:14px;color:var(--wolle2)}
+@media(hover:hover) and (pointer:fine){.platz:hover:not([aria-pressed=true]){background:var(--hoch)}}
 .panel h3{font-size:15px;margin-top:20px!important}
 .panel h3+*{margin-top:8px!important}
 .kante{border-top:1px solid var(--linie)}

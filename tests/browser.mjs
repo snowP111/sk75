@@ -28,6 +28,9 @@ export async function seite(c, { url = "/", nachbau = null, vorher = null } = {}
   if (vorher) await p.addInitScript(vorher);
   await p.goto("https://sk75.test" + url); return p;
 }
+// TEIL=2/3 führt nur jede dritte Gruppe aus, beginnend mit der zweiten
+const [teil, teile] = (process.env.TEIL ?? "1/1").split("/").map(Number); let gruppe = 0;
+export const dran = () => gruppe++ % teile === teil - 1;
 let gut = 0; const schlecht = [];
 export const pruefe = (name, ok, dazu = "") => { if (ok) gut++; else { schlecht.push(name); console.log(`✖ ${name} ${dazu}`); } };
 export async function schluss() { pruefe("keine Verbindung nach draußen", !fremd.length, fremd.join(" ")); console.log(`${gut} bestanden, ${schlecht.length} fehlgeschlagen`); process.exit(schlecht.length ? 1 : 0); }

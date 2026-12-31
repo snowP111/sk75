@@ -19,7 +19,7 @@
 </header>
 
 <main class="fwmitte">
-  <p class="klein leise">Offene ZMK-Firmware · v0.5.1</p>
+  <p class="klein leise">Offene ZMK-Firmware · v0.5.1 oder unsere hirte-2</p>
   <h1>Erst sichern. Dann flashen.</h1>
   <p class="warn" data-ico="warn">Fremdes Projekt ohne Garantie. Ein Fehler kann die Tastatur unbrauchbar machen.</p>
 
@@ -106,6 +106,7 @@
       <section data-schritt="Rückweg">
         <div class="stufenkopf"><h2 tabindex="-1">Rückweg bereitlegen</h2><div class="tun"></div></div>
         <p class="warn" data-ico="warn">Diese Dateien sind nur für die Bauform ISO. <code>combined.bin</code> gehört nur zum ersten Aufspielen, hier nie: Darin steckt auch der Bootloader.</p>
+        <p>Neu ist <strong>hirte-2</strong>: vier Lichtbilder auf Fn + 1 bis 4, die Effekte Matrix, Feuer, Schlange und Treibsand, und das Licht geht aus, wenn der PC schläft.</p>
         <p>Bevor irgendetwas aufgespielt wird, die offizielle App-Datei <a href="https://github.com/jfiedelak/rainy75-sk75-zmk/releases/download/v0.5.1/sk75-iso-rf24g-zmk.signed.bin" rel="noopener noreferrer"><code>sk75-iso-rf24g-zmk.signed.bin</code></a> laden und behalten.</p>
         <p class="klein leise">SHA-256: <code>9eb07834752c19d4a59a490305e012e506391c674535bb6bfefb98e3441ed7bc</code></p>
       </section>
@@ -113,7 +114,7 @@
       <section data-schritt="Dateien" hidden>
         <div class="stufenkopf"><h2 tabindex="-1">Neue Dateien holen</h2><div class="tun"></div></div>
         <p>Auf GitHub: Actions → „Firmware bauen“ → grüner Lauf → Artifact <code>hirte-firmware</code> laden und entpacken.</p>
-        <p><code>hirte-…-test.bin</code> zum Ausprobieren, <code>hirte-…-normal.bin</code> für den Dauerbetrieb. Die Prüfsummen mit <code>SHA256SUMS</code> vergleichen.</p>
+        <p><code>hirte-…-test.bin</code> zum Ausprobieren, <code>hirte-…-normal.bin</code> für den Dauerbetrieb. Die Prüfsummen mit <code>SHA256SUMS</code> vergleichen. Größe und Kennung jeder Datei stehen in <code>BERICHT.md</code>.</p>
       </section>
 
       <section data-schritt="Sichern" hidden>
@@ -126,17 +127,25 @@
 
       <section data-schritt="Testen" hidden>
         <div class="stufenkopf"><h2 tabindex="-1">Testversion ausprobieren</h2><div class="tun"></div></div>
-        <p>Im WebFlasher Teil 2 „Connect USB (Console)“. Bei Slot 0 müssen „active“ und „confirmed“ stehen.</p>
+        <p>Im WebFlasher Teil 2 „Connect USB (Console)“. Bei Slot 0 müssen „active“ und „confirmed“ stehen, darunter die Kennung <code>41b0083643954a9a</code> (offizielle v0.5.1).</p>
         <p>„Or local file“: <code>hirte-…-test.bin</code>. Erst weiter, wenn daneben „Valid MCUboot v0.5.1“ und die Größe aus <code>BERICHT.md</code> steht. Dann „Upload to Slot 1 &amp; Test Boot“.</p>
         <p class="warn" data-ico="warn"><span><strong>Kabel stecken lassen</strong> (etwa 12 Sekunden). Danach „Confirm Running Image“ <strong>nicht</strong> drücken.</span></p>
-        <p>Alles ausprobieren. Zurück zur alten Version: „Reset Keyboard“.</p>
+        <p>Neu verbinden: Slot 0 zeigt die Kennung der Testversion, ohne „confirmed“.</p>
+        <p>Ausprobieren: alle Tasten und Ebenen, Hirte, Bluetooth oder Funk. Neu dazu:</p>
+        <ul class="punkte">
+          <li>Fn + Enter führt auch zu den vier neuen Effekten.</li>
+          <li>In Hirte unter „Licht“ ein Bild ablegen und auf „Gespeichert“ warten. Seine Fn-Taste zeigt es, noch einmal führt zurück zum Effekt.</li>
+          <li>PC in den Ruhezustand: Nach 10 Sekunden geht das Licht aus, ein Tastendruck weckt den PC.</li>
+        </ul>
+        <p>Zurück zur alten Version: „Reset Keyboard“. Nach etwa 12 Sekunden zeigt Slot 0 wieder <code>41b0083643954a9a</code>. Was du in der Testversion gespeichert hast, bleibt.</p>
       </section>
 
       <section data-schritt="Aufspielen" hidden>
         <div class="stufenkopf"><h2 tabindex="-1">Normale Version aufspielen</h2><div class="tun"></div></div>
-        <p class="warn" data-ico="warn">Nur, wenn die Testversion in Ordnung war und der Rückweg bereitliegt. Ein Neustart bringt die alte Version danach nicht mehr zurück.</p>
-        <p>Wie beim Testen, aber mit <code>hirte-…-normal.bin</code>. Kabel stecken lassen. Nach dem Neuverbinden zeigt Slot 0 „confirmed“.</p>
-        <p>Zurück zur offiziellen Version: auf demselben Weg <code>sk75-iso-rf24g-zmk.signed.bin</code> aufspielen.</p>
+        <p class="warn" data-ico="warn">Nur, wenn die Testversion in Ordnung war und der Rückweg bereitliegt. Diese Version bestätigt sich nach etwa 5 Sekunden selbst. Ein Neustart bringt die alte danach nicht mehr zurück.</p>
+        <p>Wie beim Testen, aber mit <code>hirte-…-normal.bin</code>. Kabel stecken lassen. Nach dem Neuverbinden zeigt Slot 0 die Kennung der normalen Version und „confirmed“.</p>
+        <p>Belegung, Licht und Kopplungen bleiben. Neu belegt ist nur Fn + 1 bis 4, außer du hast diese Tasten selbst belegt.</p>
+        <p>Zurück zur offiziellen Version: auf demselben Weg <code>sk75-iso-rf24g-zmk.signed.bin</code> aufspielen. Daneben muss „Valid MCUboot v0.5.1 (341096 B)“ stehen, unsere Dateien tragen dieselbe Nummer. War ein Bild oder neuer Effekt an, leuchtet sie danach einfarbig. Die Bilder bleiben für später liegen.</p>
       </section>
     </div>
     <p class="einzeln">Alle Einzelheiten, Kennungen und was mit der Belegung passiert: <a href="https://github.com/snowP111/sk75/blob/main/firmware/ANLEITUNG.md" target="_blank" rel="noopener noreferrer">firmware/ANLEITUNG.md auf GitHub</a></p>

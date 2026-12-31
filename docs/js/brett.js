@@ -3,7 +3,7 @@ import { h, ico, art, kurz, ruhig, zeit } from "./ui.js";
 import { T, LEUCHTE } from "./tastatur.js";
 import { Effekte, effektname, REAGIERT, schirm } from "./effekte.js";
 import { DURCH } from "./belegung.js";
-import { Z, geraet, karte, binding, zeig, schluessel, profil, unterschied, lichtwerte, einzelbild, mehrzahlTasten } from "./zustand.js";
+import { Z, geraet, karte, binding, zeig, schluessel, profil, unterschied, lichtwerte, einzelbild, mehrzahlTasten, bildLeuchtet, bildAuf } from "./zustand.js";
 
 export const bretter = {};
 export let zieht = false;
@@ -56,15 +56,15 @@ export function maleBrett(name) {
       if (Z.test?.has(i)) cls.push("geprueft"); if (Z.unten.has(i)) cls.push("gedrueckt");
       if (Z.abbruch?.halt === k) { cls.push("halt"); wort += " hier brach es ab"; }
     }
-    if (name === "licht" && Z.lichtart === "einzel" && Z.lichtwahl.has(i)) { cls.push("gewaehlt"); wort += " gewählt"; }
+    if (name === "licht" && Z.lichtart === "einzel" && !bildAuf(Z.platz) && Z.lichtwahl.has(i)) { cls.push("gewaehlt"); wort += " gewählt"; }
     if (neu.has(i)) { cls.push("neu"); wort = "im Profil anders"; }
     if (l.length > 3 && T[i].w < 1.6) cls.push("lang");
     const c = "taste" + (T[i].l === "Enter" ? " enter" : "") + (cls.length ? " " + cls.join(" ") : ""); if (el.className !== c) el.className = c;
     const sig = l + "|" + s; if (b.alt[i] !== sig) { b.alt[i] = sig; beschrifte(el.firstElementChild, l, s); }
     const name2 = `${T[i].l}: ${z.durch ? wort : z.t + (wort ? "," + wort : "")}`; if (el.getAttribute("aria-label") !== name2) el.setAttribute("aria-label", name2);
   });
-  const L = lichtwerte(), ein = blick?.einstellungen, fx = ein?.["rgb.effect"];
-  const licht = blick ? (blick.einzeln ? `${mehrzahlTasten(Object.keys(blick.einzeln.farben).length)} einzeln, Vorschau` : ein["rgb.on"] === false ? "Licht aus, Vorschau" : fx ? `${effektname(fx)} · berechnet, Vorschau` : "ohne Licht") : !geraet.konsole ? "Licht: kein Stand" : geraet.licht.an ? `${mehrzahlTasten(Object.keys(Z.einzel.farben).length)} einzeln · gesendet ${zeit(new Date(geraet.licht.zuletzt))}` : !L.on ? "Licht aus" : effektname(L.effect) + (REAGIERT.has(L.effect) ? " · berechnet, reagiert auf Tastendruck" : " · berechnet");
+  const L = lichtwerte(), ein = blick?.einstellungen, fx = ein?.["rgb.effect"], platz = name === "licht" && bildAuf(Z.platz) ? Z.platz : 0, bild = bildLeuchtet();
+  const licht = blick ? (blick.einzeln ? `${mehrzahlTasten(Object.keys(blick.einzeln.farben).length)} einzeln, Vorschau` : ein["rgb.on"] === false ? "Licht aus, Vorschau" : blick.bild ? `Lichtbild ${blick.bild}, Vorschau` : fx ? `${effektname(fx)} · berechnet, Vorschau` : "ohne Licht") : !geraet.konsole ? "Licht: kein Stand" : platz && platz !== bild ? `Lichtbild ${platz}, nur Vorschau` : geraet.licht.an ? `${mehrzahlTasten(Object.keys(Z.einzel.farben).length)} einzeln · gesendet ${zeit(new Date(geraet.licht.zuletzt))}` : !L.on ? "Licht aus" : bild ? `Lichtbild ${bild} · leuchtet auf der Tastatur` : effektname(L.effect) + (REAGIERT.has(L.effect) ? " · berechnet, reagiert auf Tastendruck" : " · berechnet");
   const links = vor || (blick && lesbar) ? `Vorschau „${kurz(blick.name, 34)}“${lesbar && blick.tasten ? `: ${u.tasten.length ? mehrzahlTasten(u.tasten.length) + " anders" : "keine Taste anders"}` : ""}` : !geraet.verbunden ? "Nur der Aufdruck. Kein Stand, weil keine Verbindung." : !lesbar ? "Nur der Aufdruck. Zum Lesen der Belegung Fn + Esc drücken." : name === "tasten" ? (Z.test ? `Tastentest: ${Z.test.size} von 82 Tasten gedrückt` : `Ebene ${e + 1}${geraet.ebenen[e] ? "" : ", noch nicht angelegt"} · gelesen ${zeit(geraet.gelesen)}`) : "Ebene 1";
   b.unten.replaceChildren(h("span", {}, links), h("span", { class: "dehn" }), art("licht", licht));
 }
@@ -78,14 +78,15 @@ export function maleLicht(ms, nachbarn = false) {
   if (ms && ms - letztes < 48) return; if (ms) letztes = ms; else ms = letztes;
   for (const d of nachbarn ? [0, -1, 1] : [0]) leuchte(["", "tasten", "licht", "makros", "profile"][Z.seite + d], ms);
 }
+const gedimmt = (b, val) => einzelbild(b).map((f) => f.map((x) => x * (val + 1) >> 8)); // die Helligkeit gilt auch für Bilder (hirte_bild_malen)
 function leuchte(name, ms) {
   const b = bretter[name]; if (!b) return;
   const blick = name === "profile" ? profil(Z.blick) : null, t = ms / 1000; let bild = null, px = null;
   if (blick) {
     const e = blick.einstellungen;
-    if (blick.einzeln) bild = einzelbild(blick.einzeln);
+    if (blick.einzeln) bild = einzelbild(blick.einzeln); else if (blick.bild && e["rgb.on"] !== false) bild = gedimmt(blick.bilder[blick.bild - 1], e["rgb.val"] ?? 200);
     else if (e["rgb.effect"]) px = vorschau.rechne({ on: e["rgb.on"] ?? true, effect: e["rgb.effect"], hue: e["rgb.hue"] ?? 0, sat: e["rgb.sat"] ?? 255, val: e["rgb.val"] ?? 200, speed: e["rgb.speed"] ?? 32 }, t);
-  } else if (geraet.konsole) { if (geraet.licht.an) bild = geraet.licht.farben; else { const L = lichtwerte(); px = effekte.rechne(L, ruhig.matches && !REAGIERT.has(L.effect) ? effekte.zuletzt ?? 0 : t); } }
+  } else if (geraet.konsole) { const L = lichtwerte(), b = bildAuf(name === "licht" && bildAuf(Z.platz) ? Z.platz : bildLeuchtet()); if (b) bild = gedimmt(b, L.val); else if (geraet.licht.an) bild = geraet.licht.farben; else px = effekte.rechne(L, ruhig.matches && !REAGIERT.has(L.effect) ? effekte.zuletzt ?? 0 : t); }
   const g = b.glut, E = 16, R = 4; g.clearRect(0, 0, 264, 106); g.globalAlpha = name === "licht" || name === "profile" ? 1 : .8;
   T.forEach((k, i) => {
     const j = LEUCHTE[i] * 3, [r, gr, bl] = (bild ? bild[i] : px ? [px[j], px[j + 1], px[j + 2]] : [0, 0, 0]).map(schirm), f = `rgb(${r},${gr},${bl})`;

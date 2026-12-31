@@ -8,7 +8,7 @@ export const gleich = (a, b) => !!a && !!b && a.v === b.v && a.p1 === b.p1 && a.
 
 // Name der Konstanten in der Firmware → [kurz, ausgeschrieben, Gruppe]
 const KONST = {
-  "RGB & Battery": { "RGB Toggle": ["Licht", "Licht an / aus"], "RGB Next Effect": ["Effekt", "nächster Effekt"], "Hue +": ["Farbe +", "nächste Farbe"], "Hue -": ["Farbe −", "vorige Farbe"], "Brightness +": ["Licht +", "Licht heller"], "Brightness -": ["Licht −", "Licht dunkler"], "Speed +": ["Tempo +", "Effekt schneller"], "Speed -": ["Tempo −", "Effekt langsamer"], "Battery Gauge": ["Akku", "Akkustand zeigen"] },
+  "RGB & Battery": { "RGB Toggle": ["Licht", "Licht an / aus"], "RGB Next Effect": ["Effekt", "nächster Effekt"], "Hue +": ["Farbe +", "nächste Farbe"], "Hue -": ["Farbe −", "vorige Farbe"], "Brightness +": ["Licht +", "Licht heller"], "Brightness -": ["Licht −", "Licht dunkler"], "Speed +": ["Tempo +", "Effekt schneller"], "Speed -": ["Tempo −", "Effekt langsamer"], "Battery Gauge": ["Akku", "Akkustand zeigen"], "Light Picture 1": ["Bild 1", "Lichtbild 1 zeigen"], "Light Picture 2": ["Bild 2", "Lichtbild 2 zeigen"], "Light Picture 3": ["Bild 3", "Lichtbild 3 zeigen"], "Light Picture 4": ["Bild 4", "Lichtbild 4 zeigen"] },
   "Output Selection": { "Toggle Outputs": ["USB BT", "USB / Bluetooth wechseln"], "USB Output": ["USB", "über Kabel tippen"], "BLE Output": ["BT", "über Bluetooth tippen"], "2.4GHz Output": ["2,4 G", "über 2,4-GHz-Stick tippen"], "No Output": ["stumm", "nirgends tippen"] },
   Bluetooth: { "Next Profile": ["BT +", "nächster Bluetooth-Platz"], "Previous Profile": ["BT −", "voriger Bluetooth-Platz"], "Clear All Profiles": ["BT leer", "alle Kopplungen löschen"], "Clear Selected Profile": ["BT neu", "Kopplung löschen"], "Select Profile": ["BT", "Bluetooth-Platz"], "Disconnect Profile": ["BT ab", "Bluetooth trennen, Platz"] },
   "BLE Profile + Output": { "Profile 1": ["BT 1", "Bluetooth Platz 1"], "Profile 2": ["BT 2", "Bluetooth Platz 2"], "Profile 3": ["BT 3", "Bluetooth Platz 3"], "Profile 4": ["BT 4", "Bluetooth Platz 4"], "Profile 5": ["BT 5", "Bluetooth Platz 5"] },
@@ -20,7 +20,8 @@ const LICHT = ["RGB & Battery"], FUNK = ["BLE Profile + Output", "2.4 GHz Dongle
 const NICHT_ANBIETEN = /^(Reset|Bootloader|Soft Off|External Power|Matter)/;
 
 // Aufdruck, wenn die Tastatur keine Namen meldet (z. B. beim Ansehen einer Datei ohne Verbindung)
-const REIHE = { "RGB & Battery": Object.keys(KONST["RGB & Battery"]), "BLE Profile + Output": Object.keys(KONST["BLE Profile + Output"]) };
+// Die Lichtbilder haben die Nummern 72 bis 75, alle anderen zählen ab 0
+const REIHE = { "RGB & Battery": Object.fromEntries(Object.keys(KONST["RGB & Battery"]).map((n, i) => [i < 9 ? i : 72 + i - 9, n])), "BLE Profile + Output": Object.keys(KONST["BLE Profile + Output"]) };
 const OS = { [0x700e3]: "Win (Option on a Mac)", [0x700e2]: "Alt (Command on a Mac)" };
 
 export class Verhalten {
