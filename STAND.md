@@ -5,11 +5,13 @@
 - Der neue Treiber „Hirte“ (`docs/index.html`) ist fertig: Verbinden, Tasten auf 4 Ebenen, Licht samt einzelnen Tasten, Profile, Dateien. Der frühere VIA-Treiber ist entfernt, seine Sicherungen (`sk75-….json`) lassen sich laden. `docs/flashen.html` bleibt.
 - Getestet nur mit der nachgebauten Tastatur (`tests/nachbau.js`). An der echten Tastatur ist noch nichts geprüft.
 - Makros sind nur ein Hinweis, die Firmware kann keine.
+- Lichtvorlagen stehen fest oben im Licht-Feld (Effekte und einzelne Tasten zusammen), mit „gilt“/„geändert“, Aktualisieren, Umbenennen, Löschen.
+- Galten zuletzt einzelne Tasten, stellt Hirte sie beim nächsten Verbinden wieder her.
 
 ## Aufgaben
 - [ ] Hirte an der echten Tastatur prüfen, Liste im PR (Lucas) ➕ 2026-12-30
 - [ ] Wischen mit zwei Fingern ausprobieren (Lucas) ➕ 2026-12-30
-- [ ] Bedientest „Tastentest zählt“ schlägt zeitweise fehl (2 von 5 Läufen, schon vor der Aussperr-Prüfung), Ursache offen ➕ 2026-12-30
+- [ ] An der echten Tastatur: Vorlagen anwenden, neu öffnen, Effekt per Fn wählen und neu öffnen (Lucas) ➕ 2026-12-31
 - [ ] Makros zur Laufzeit: eigene Firmware (Auftrag 2) ➕ 2026-12-30
 
 ## Entscheidungen
@@ -20,6 +22,7 @@
 - 2026-12-30: Tasten werden geschrieben, zurückgelesen und am Ende zusammen gespeichert (`save_changes`). Unter 12 Änderungen einzeln, sonst in Zwölfergruppen, weil `get_keymap` immer alles liefert.
 - 2026-12-30: Nach einem Abbruch gelten bestätigte Tasten bis zum Neustart. Beim Neuverbinden fragt Hirte: fertig speichern oder verwerfen.
 - 2026-12-30: Einzelne Tasten leuchten nur, solange Hirte offen ist. Ein Web Worker frischt alle 10 s auf, weil Chrome Zeitgeber im Hintergrund bremst. Je Paket höchstens 48 Tasten.
+- 2026-12-31: Ob seit dem letzten eigenen Licht ein Effekt gewählt wurde, erkennt Hirte beim Verbinden nur an `rgb.effect` und `rgb.on` (gemerkt in `hirte-licht`). Helligkeit oder Farbe an der Tastatur verhindern das Wiederherstellen nicht. Mit eigener Firmware, die Tastenfarben speichert, entfallen Wiederherstellen und Hinweis.
 - 2026-12-30: Nur ein Tab spricht mit der Tastatur (Web Lock). Der zweite kann sie übernehmen.
 - 2026-12-30: Profile liegen im Browser (`localStorage`), Dateien haben Format `hirte`, Version 1.
 - 2026-12-30: Hirte schreibt nur, wenn danach noch ein Weg zu „Studio Unlock“ bleibt (`docs/js/ausweg.js`). Geprüft vor dem ersten Byte und noch einmal vor `save_changes`, falls die Tastatur einzelne Tasten ablehnt.
