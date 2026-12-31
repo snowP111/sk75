@@ -321,6 +321,76 @@ dialog .farben{grid-template-columns:repeat(6,1fr);margin-top:12px}
 .block.art{display:flex;align-items:center;gap:8px}
 .liste .an .name span.t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 body.wirft::after{content:"Datei hier loslassen";position:fixed;inset:12px;z-index:20;border:2px dashed var(--wolle);border-radius:18px;background:#1c0921e6;display:grid;place-items:center;font-size:24px}
-@media(max-width:759px){body>*{display:none!important}body>.klein-schirm{display:grid!important;place-content:center;padding:32px;font-size:18px;height:100dvh;gap:20px;justify-items:start}body{display:block}}
+@media(max-width:759px){body:not(.fw)>*{display:none!important}body>.klein-schirm{display:grid!important;place-content:center;padding:32px;font-size:18px;height:100dvh;gap:20px;justify-items:start}body:not(.fw){display:block}}
 @media(max-width:1240px){.leiste button{width:80px}.haupt{min-width:180px}.pz{grid-template-columns:40px 98px 74px 112px 112px 150px minmax(0,1fr) 80px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}[popover]{transform:none!important}}
+
+/* Firmware aufspielen (flashen.html): dieselben Bausteine, aber die Seite rollt und passt aufs iPhone */
+body.fw{display:block;height:auto;min-height:100dvh;overflow:visible;line-height:1.45;overflow-wrap:break-word}
+.fw [hidden]{display:none!important}
+.fwoben{position:sticky;top:0;z-index:5;background:var(--grund);border-bottom:3px solid var(--linie);display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--oben);padding:max(4px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 4px max(20px,env(safe-area-inset-left))}
+.fwoben .marke{flex-wrap:wrap;column-gap:12px;min-width:0}
+.fw a.knopf{text-decoration:none}
+.fw a.haupt{color:var(--tinte)}
+.fwmitte{max-width:960px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.fwmitte h1{font-size:26px;line-height:1.2;text-wrap:balance}
+.fwmitte h2{font-size:20px;line-height:1.25;outline-offset:4px}
+.fwmitte>.warn{margin-top:4px}
+.fw .warn>svg{margin-top:1px}
+.fw code{font:inherit;background:var(--hoch);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+.fw .wege{margin:14px 0;gap:8px}
+.fw .wege button{padding:8px 14px;min-height:60px}
+.wege b,.wege small{display:block}
+.wege small{font-size:14px;opacity:.85}
+.ablauf{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 16px;align-items:start;scroll-margin-top:calc(var(--oben) + 12px)}
+.ablauf>nav{grid-row:span 2}
+.stufen{display:grid;gap:4px}
+.stufen button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border-radius:10px;text-align:left;color:var(--wolle2)}
+.stufen .nr{font-size:24px;width:16px;text-align:center}
+.stufen .haekchen{margin-left:auto;color:var(--petrol)}
+.stufen button[aria-current]{background:var(--wolle);color:var(--tinte)}
+.stufen button[aria-current] .haekchen{color:var(--tinte)}
+@media(hover:hover) and (pointer:fine){.stufen button:hover:not([aria-current]){background:var(--flaeche);color:var(--wolle)}}
+.gatterbild{display:grid;justify-items:center;gap:6px;margin-top:16px;font-size:14px;color:var(--wolle2)}
+.blatt{padding:18px;overflow:visible}
+.blatt section{display:grid;gap:12px;justify-items:start}
+.stufenkopf{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;justify-self:stretch}
+.stufenkopf .tun{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto;justify-content:flex-end}
+.stufenkopf .haupt{min-width:0}
+.fw .vorschau{font-size:14px}
+.fw .zustand{padding-block:10px;margin:0}
+.zustand.schlecht{color:var(--fehler)}
+.zustand span{color:var(--wolle)}
+.optionen{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.optionen legend{padding:0;margin-bottom:6px;color:var(--wolle2)}
+.optionen label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:10px;background:var(--hoch);cursor:pointer}
+.optionen input{accent-color:var(--tinte);width:18px;height:18px;margin:0}
+.optionen label:has(:checked){background:var(--wolle);color:var(--tinte)}
+.liste-haken{justify-self:stretch}
+.liste-haken li+li{border-top:1px solid var(--linie)}
+.liste-haken .haken{align-items:flex-start;padding:10px 0}
+.liste-haken .haken input{margin-top:1px;flex:none}
+.haken small{display:block;font-size:14px;color:var(--wolle2)}
+.fw .mk{padding:12px 14px;display:grid;gap:8px;justify-self:stretch}
+.einzeln{grid-column:2;font-size:15px;color:var(--wolle2)}
+.selten{background:var(--flaeche);border-radius:14px;margin-top:8px;padding:0 18px}
+.selten:first-of-type{margin-top:24px}
+.selten summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.selten summary::before{content:"+";width:22px;flex:none;font:400 24px/1 Pixel,monospace}
+.selten[open] summary::before{content:"–"}
+.selten summary::-webkit-details-marker{display:none}
+.selten>p{margin-bottom:12px}
+@media(max-width:759px){
+  .ablauf{grid-template-columns:minmax(0,1fr)}
+  .ablauf>nav{grid-row:auto}
+  .stufen{grid-auto-flow:column;grid-auto-columns:minmax(44px,1fr)}
+  .stufen button{justify-content:center;gap:2px;padding:0}
+  .stufen .name{display:none}
+  .stufen .haekchen{margin:0}
+  .stufen .haekchen svg{width:14px;height:14px}
+  .gatterbild{display:none}
+  .einzeln{grid-column:auto}
+  .fw .wege{grid-template-columns:1fr}
+  .fwoben{padding-inline:16px}
+  .fwoben .marke .klein{display:none}
+}

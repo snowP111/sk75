@@ -1,107 +1,160 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#09090a">
-  <title>SK75 flashen</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2309090a'/%3E%3Crect x='20' y='6' width='6' height='6' fill='%23e8253b'/%3E%3Ctext x='5' y='26' font-family='Helvetica' font-weight='700' font-size='14' fill='%23ebe9e4'%3EK%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#29102f">
+<title>Hirte: Firmware aufspielen</title>
+<meta name="description" content="Offene ZMK-Firmware auf die Womier SK75 aufspielen: zum ersten Mal oder eine neue Version.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2329102f'/%3E%3Cpath fill='%23f4ecdf' d='M4 4h6v1h1v5H3V5h1zM4 11h1v2H4zM9 11h1v2H9z'/%3E%3Cpath fill='%237d5a86' d='M11 5h3v3h-3z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="hirte.css">
+<script type="module" src="flashen.js"></script>
 </head>
-<body>
-  <header class="kopf">
-    <a class="marke" href="./">SK75<i></i></a>
-    <a class="kopf-link" href="./">Hirte</a>
-    <a class="kopf-link" href="flashen.html" aria-current="page">Flashen</a>
-  </header>
+<body class="fw">
+<header class="fwoben">
+  <div class="marke"><span class="pixel">hirte</span><span class="leise klein">Womier SK75 · Firmware</span></div>
+  <a class="knopf" id="heim" href="./">Zurück zu Hirte</a>
+</header>
 
-  <main class="flashen ansicht">
-    <p class="label rot">Offene ZMK-Firmware · v0.5.1</p>
-    <h1>Erst sichern.<br>Dann <em>flashen</em>.</h1>
-    <p class="gedaempft">Fremdes Projekt ohne Garantie. Ein Fehler kann die Tastatur unbrauchbar machen.</p>
+<main class="fwmitte">
+  <p class="klein leise">Offene ZMK-Firmware · v0.5.1</p>
+  <h1>Erst sichern. Dann flashen.</h1>
+  <p class="warn" data-ico="warn">Fremdes Projekt ohne Garantie. Ein Fehler kann die Tastatur unbrauchbar machen.</p>
 
-    <section class="abschnitt" aria-labelledby="t-check">
-      <h2 id="t-check">Check</h2>
-      <div>
-        <button id="pruefen" class="knopf haupt" type="button">Tastatur prüfen <span>→</span></button>
-        <p id="kein-hid" class="gedaempft" hidden>Dieser Browser kann nicht prüfen – Chrome oder Edge am Rechner öffnen.</p>
-        <div role="status"><div id="ergebnis" class="ergebnis" hidden><strong></strong><span></span></div></div>
-        <p class="neben">Liest nur, sendet nichts. Ein „Passt“ beweist weder die Variante noch den Chip.</p>
-      </div>
-    </section>
-    <section class="abschnitt" aria-labelledby="t-variante">
-      <h2 id="t-variante">Bauform</h2>
-      <div>
-        <fieldset class="wahl">
-          <legend class="label">Enter-Taste</legend>
+  <div class="wahl zwei wege" role="group" aria-label="Was hast du vor?">
+    <button type="button" data-weg="erst" aria-pressed="true"><span><b>Zum ersten Mal</b><small>Die Original-Firmware von Womier läuft</small></span></button>
+    <button type="button" data-weg="neu" aria-pressed="false"><span><b>Neue Version aufspielen</b><small>ZMK läuft schon</small></span></button>
+  </div>
+
+  <!-- Zum ersten Mal -->
+  <div class="ablauf" id="weg-erst">
+    <nav aria-label="Schritte"><ol class="stufen"></ol><div class="gatterbild" id="gatter" aria-hidden="true"></div></nav>
+    <div class="blatt panel">
+
+      <section data-schritt="Prüfen">
+        <div class="stufenkopf"><h2 tabindex="-1">Tastatur prüfen</h2>
+          <div class="tun"><button id="pruefen" class="knopf haupt" type="button">Tastatur prüfen</button></div></div>
+        <p id="kein-hid" class="warn" data-ico="warn" hidden>Dieser Browser kann nicht prüfen – Chrome oder Edge am Rechner öffnen.</p>
+        <div role="status"><p id="ergebnis" class="zustand" hidden><strong></strong><span></span></p></div>
+        <p class="klein leise">Liest nur, sendet nichts. Ein „Passt“ beweist weder die Variante noch den Chip.</p>
+      </section>
+
+      <section data-schritt="Bauform" hidden>
+        <div class="stufenkopf"><h2 tabindex="-1">Bauform wählen</h2><div class="tun"></div></div>
+        <fieldset class="optionen">
+          <legend>Enter-Taste</legend>
           <label><input type="radio" name="enter" value="iso"><span>Hoch, über zwei Reihen</span></label>
           <label><input type="radio" name="enter" value="ansi"><span>Flach und breit</span></label>
         </fieldset>
-        <fieldset class="wahl">
-          <legend class="label">&lt;&gt;-Taste zwischen linker Umschalttaste und Y</legend>
+        <fieldset class="optionen">
+          <legend>&lt;&gt;-Taste zwischen linker Umschalttaste und Y</legend>
           <label><input type="radio" name="kleiner" value="iso"><span>Vorhanden</span></label>
           <label><input type="radio" name="kleiner" value="ansi"><span>Nicht vorhanden</span></label>
         </fieldset>
-        <div role="status"><div id="bauform" class="ergebnis" hidden><strong></strong><span></span></div></div>
-        <p id="iso-hinweis" hidden>Stehen rechts der Leertaste „Fn, Strg“ statt „AltGr, Fn“, wirkt nach dem Flashen zuerst die rechte der beiden als Fn. In Hirte unter „Tasten“ legt „⋯“ mit „Fn und Strg rechts wie aufgedruckt“ beide um.</p>
-        <div id="datei-info" hidden>
-          <p class="label">Aus dem <a href="https://github.com/jfiedelak/rainy75-sk75-zmk/releases/tag/v0.5.1" target="_blank" rel="noopener noreferrer">Release v0.5.1</a> laden</p>
-          <p class="datei-name">bridge_ota.bin<br><span class="firmware"></span></p>
-          <p class="summe">SHA-256 der Firmware: <span id="summe"></span></p>
+        <div role="status"><p id="bauform" class="zustand" hidden><strong></strong><span></span></p></div>
+        <p id="iso-hinweis" class="klein" hidden>Stehen rechts der Leertaste „Fn, Strg“ statt „AltGr, Fn“, wirkt nach dem Flashen zuerst die rechte der beiden als Fn. In Hirte unter „Tasten“ legt „⋯“ mit „Fn und Strg rechts wie aufgedruckt“ beide um.</p>
+        <div id="datei-info" class="mk" hidden>
+          <p>Aus dem <a href="https://github.com/jfiedelak/rainy75-sk75-zmk/releases/tag/v0.5.1" target="_blank" rel="noopener noreferrer">Release v0.5.1</a> laden</p>
+          <p><code>bridge_ota.bin</code><br><code class="firmware"></code></p>
+          <p class="klein leise">SHA-256 der Firmware: <code id="summe"></code></p>
         </div>
-      </div>
-    </section>
-    <section class="abschnitt" aria-labelledby="t-liste">
-      <h2 id="t-liste">Checkliste</h2>
-      <div>
-        <div class="haken">
-          <label><input type="checkbox" name="sicherung"><span>Eigene Tasten gesichert oder notiert<span class="neben">Eine Sicherung aus dem früheren Treiber (sk75-JJJJ-MM-TT.json) lädt Hirte nach dem Flashen unter „Profile“. Ohne Sicherung: Belegung im Treiber von Womier abfotografieren.</span></span></label>
-          <label><input type="checkbox" name="rueckweg"><span>Firmware-Datei von Womier als Rückweg vorhanden<span class="neben">Aus dem offiziellen Womier-Discord, passend zu ISO oder ANSI</span></span></label>
-          <label><input type="checkbox" name="kabel"><span>Kabel direkt am Rechner, Funkschalter unter CapsLock aus<span class="neben">Kein Hub, keine Dockingstation</span></span></label>
-          <label><input type="checkbox" name="zweite"><span>Zweite Tastatur bereit</span></label>
-          <label><input type="checkbox" name="risiko"><span>Risiken gelesen<span class="neben">Die Tastatur kann unbrauchbar werden. Danach ist Hirte der Treiber, der von Womier geht nicht mehr.</span></span></label>
-        </div>
-      </div>
-    </section>
-    <section class="abschnitt" aria-labelledby="t-frei">
-      <h2 id="t-frei">WebFlasher</h2>
-      <div>
-        <div id="freigabe"></div>
-      </div>
-    </section>
-    <section class="abschnitt" aria-labelledby="t-ablauf">
-      <h2 id="t-ablauf">Ablauf</h2>
-      <div>
-        <p class="warnung">Nach Schritt 1 zuerst die Original-Firmware sichern. Erst dann Schritt 3.</p>
-        <p class="neben">Im Reiter „1. First-Time Install“, in Chrome oder Edge.</p>
-        <ol class="schritte">
-          <li><h3>Bridge aufspielen</h3>
-            <p>Bei „Bridge file“ <span class="datei-name">bridge_ota.bin</span> wählen, „Connect Stock Keyboard“, dann „Flash OTA Bridge &amp; Reboot“.</p>
-            <p><strong>Nur einmal.</strong> Ein zweites Mal kann die Original-Firmware auf der Tastatur überschreiben.</p></li>
-          <li><h3>Original-Firmware sichern</h3>
-            <p>„Connect Bridge“, dann „Download Stock Backup“. Prüfen, dass <span class="datei-name">tlsr9511_stock_backup.bin</span> wirklich gespeichert ist, und eine Kopie woanders ablegen. Bei einer Fehlermeldung hier aufhören.</p></li>
-          <li><h3>Neue Firmware schreiben</h3>
-            <p>Bei „Or local combined.bin“ <span class="datei-name firmware"></span> wählen, dann „Stage, Verify &amp; Commit“. Kabel nicht ziehen, bis die Tastatur neu gestartet ist.</p></li>
-        </ol>
-      </div>
-    </section>
-    <section class="abschnitt" aria-labelledby="t-zurueck">
-      <h2 id="t-zurueck">Zurück zum Original</h2>
-      <div>
-        <p>Im WebFlasher Reiter „3. ZMK Backup &amp; Stock Restore“: „Connect USB (Console)“, deine <span class="datei-name">tlsr9511_stock_backup.bin</span> wählen, „Stage, Verify &amp; Restore“. Geht mit der neuen Firmware und auch, solange nur die Bridge läuft.</p>
-        <p>Ohne eigene Sicherung: die Datei von Womier wählen. Bei ISO-DE vorher den Abschnitt „ISO-DE Patcher“ auf derselben Seite lesen.</p>
-        <p class="neben">Adresse, falls diese Seite den Knopf nicht mehr freigibt:<br><span class="datei-name">jfiedelak.github.io/rainy75-sk75-zmk/flasher/</span></p>
-      </div>
-    </section>
-    <section class="abschnitt" aria-labelledby="t-notfall">
-      <h2 id="t-notfall">Wenn nichts mehr geht</h2>
-      <div>
-        <p>Kabel ziehen, Funkschalter aus, direkt am Rechner neu anstecken.</p>
-        <p>Meldet sich die Tastatur als „ZMK OTA Bridge“: nicht noch einmal Schritt 1, sondern sichern (Schritt 2) oder zurück zum Original.</p>
-        <p>Erkennt der Rechner gar nichts mehr, hilft nur Hardware: Gehäuse öffnen und über die SWS-Kontakte mit einem Telink Burning EVK neu schreiben. <a href="https://github.com/jfiedelak/rainy75-sk75-zmk/blob/v0.5.1/docs/recovery.md" target="_blank" rel="noopener noreferrer">Anleitung des Projekts</a></p>
-      </div>
-    </section>
-  </main>
-  <script type="module" src="flashen.js"></script>
+      </section>
+
+      <section data-schritt="Checkliste" hidden>
+        <div class="stufenkopf"><h2 tabindex="-1">Checkliste</h2><div class="tun"></div></div>
+        <ul class="liste-haken">
+          <li><label class="haken"><input type="checkbox" name="sicherung"><span>Eigene Tasten gesichert oder notiert<small>Eine Sicherung aus dem früheren Treiber (sk75-JJJJ-MM-TT.json) lädt Hirte nach dem Flashen unter „Profile“. Ohne Sicherung: Belegung im Treiber von Womier abfotografieren.</small></span></label></li>
+          <li><label class="haken"><input type="checkbox" name="rueckweg"><span>Firmware-Datei von Womier als Rückweg vorhanden<small>Aus dem offiziellen Womier-Discord, passend zu ISO oder ANSI</small></span></label></li>
+          <li><label class="haken"><input type="checkbox" name="kabel"><span>Kabel direkt am Rechner, Funkschalter unter CapsLock aus<small>Kein Hub, keine Dockingstation</small></span></label></li>
+          <li><label class="haken"><input type="checkbox" name="zweite"><span>Zweite Tastatur bereit</span></label></li>
+          <li><label class="haken"><input type="checkbox" name="risiko"><span>Risiken gelesen<small>Die Tastatur kann unbrauchbar werden. Danach ist Hirte der Treiber, der von Womier geht nicht mehr.</small></span></label></li>
+        </ul>
+      </section>
+
+      <section data-schritt="Bridge" hidden>
+        <div class="stufenkopf"><h2 tabindex="-1">Bridge aufspielen</h2><div class="tun"><div id="freigabe"></div></div></div>
+        <p class="warn" data-ico="warn">Nach der Bridge zuerst die Original-Firmware sichern. Erst dann die neue Firmware schreiben.</p>
+        <p class="klein leise">Im WebFlasher Reiter „1. First-Time Install“, in Chrome oder Edge.</p>
+        <p>Bei „Bridge file“ <code>bridge_ota.bin</code> wählen, „Connect Stock Keyboard“, dann „Flash OTA Bridge &amp; Reboot“.</p>
+        <p class="warn" data-ico="warn"><span><strong>Nur einmal.</strong> Ein zweites Mal kann die Original-Firmware auf der Tastatur überschreiben.</span></p>
+      </section>
+
+      <section data-schritt="Sichern" hidden>
+        <div class="stufenkopf"><h2 tabindex="-1">Original-Firmware sichern</h2><div class="tun"></div></div>
+        <p class="klein leise">Im WebFlasher Reiter „1. First-Time Install“.</p>
+        <p>„Connect Bridge“, dann „Download Stock Backup“. Prüfen, dass <code>tlsr9511_stock_backup.bin</code> wirklich gespeichert ist, und eine Kopie woanders ablegen.</p>
+        <p class="warn" data-ico="warn">Bei einer Fehlermeldung hier aufhören.</p>
+      </section>
+
+      <section data-schritt="Flashen" hidden>
+        <div class="stufenkopf"><h2 tabindex="-1">Neue Firmware schreiben</h2><div class="tun"></div></div>
+        <p class="warn" data-ico="warn">Erst schreiben, wenn die Sicherung der Original-Firmware gespeichert ist.</p>
+        <p class="klein leise">Im WebFlasher Reiter „1. First-Time Install“.</p>
+        <p>Bei „Or local combined.bin“ <code class="firmware"></code> wählen, dann „Stage, Verify &amp; Commit“.</p>
+        <p class="warn" data-ico="warn"><strong>Kabel nicht ziehen, bis die Tastatur neu gestartet ist.</strong></p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ZMK läuft schon -->
+  <div class="ablauf" id="weg-neu" hidden>
+    <nav aria-label="Schritte"><ol class="stufen"></ol></nav>
+    <div class="blatt panel">
+
+      <section data-schritt="Rückweg">
+        <div class="stufenkopf"><h2 tabindex="-1">Rückweg bereitlegen</h2><div class="tun"></div></div>
+        <p class="warn" data-ico="warn">Diese Dateien sind nur für die Bauform ISO. <code>combined.bin</code> gehört nur zum ersten Aufspielen, hier nie: Darin steckt auch der Bootloader.</p>
+        <p>Bevor irgendetwas aufgespielt wird, die offizielle App-Datei <a href="https://github.com/jfiedelak/rainy75-sk75-zmk/releases/download/v0.5.1/sk75-iso-rf24g-zmk.signed.bin" rel="noopener noreferrer"><code>sk75-iso-rf24g-zmk.signed.bin</code></a> laden und behalten.</p>
+        <p class="klein leise">SHA-256: <code>9eb07834752c19d4a59a490305e012e506391c674535bb6bfefb98e3441ed7bc</code></p>
+      </section>
+
+      <section data-schritt="Dateien" hidden>
+        <div class="stufenkopf"><h2 tabindex="-1">Neue Dateien holen</h2><div class="tun"></div></div>
+        <p>Auf GitHub: Actions → „Firmware bauen“ → grüner Lauf → Artifact <code>hirte-firmware</code> laden und entpacken.</p>
+        <p><code>hirte-…-test.bin</code> zum Ausprobieren, <code>hirte-…-normal.bin</code> für den Dauerbetrieb. Die Prüfsummen mit <code>SHA256SUMS</code> vergleichen.</p>
+      </section>
+
+      <section data-schritt="Sichern" hidden>
+        <div class="stufenkopf"><h2 tabindex="-1">Einstellungen sichern</h2><div class="tun"></div></div>
+        <p>In Hirte unter „Profile“ den Stand als Profil anlegen und als Datei speichern. Hirte trennen und den Tab schließen.</p>
+        <p>Im WebFlasher Teil 3: „Connect USB (Console)“, „Backup ZMK Settings (32 KB)“, „Disconnect“. Die Datei enthält die Bluetooth-Kopplungen: privat halten.</p>
+        <p class="warn" data-ico="warn">In Teil 3 sonst nichts anklicken. „Stage, Verify &amp; Restore Firmware to 0x0“ überschreibt den Bootloader.</p>
+        <p class="klein leise">Adresse des WebFlashers:<br><code>jfiedelak.github.io/rainy75-sk75-zmk/flasher/</code></p>
+      </section>
+
+      <section data-schritt="Testen" hidden>
+        <div class="stufenkopf"><h2 tabindex="-1">Testversion ausprobieren</h2><div class="tun"></div></div>
+        <p>Im WebFlasher Teil 2 „Connect USB (Console)“. Bei Slot 0 müssen „active“ und „confirmed“ stehen.</p>
+        <p>„Or local file“: <code>hirte-…-test.bin</code>. Erst weiter, wenn daneben „Valid MCUboot v0.5.1“ und die Größe aus <code>BERICHT.md</code> steht. Dann „Upload to Slot 1 &amp; Test Boot“.</p>
+        <p class="warn" data-ico="warn"><span><strong>Kabel stecken lassen</strong> (etwa 12 Sekunden). Danach „Confirm Running Image“ <strong>nicht</strong> drücken.</span></p>
+        <p>Alles ausprobieren. Zurück zur alten Version: „Reset Keyboard“.</p>
+      </section>
+
+      <section data-schritt="Aufspielen" hidden>
+        <div class="stufenkopf"><h2 tabindex="-1">Normale Version aufspielen</h2><div class="tun"></div></div>
+        <p class="warn" data-ico="warn">Nur, wenn die Testversion in Ordnung war und der Rückweg bereitliegt. Ein Neustart bringt die alte Version danach nicht mehr zurück.</p>
+        <p>Wie beim Testen, aber mit <code>hirte-…-normal.bin</code>. Kabel stecken lassen. Nach dem Neuverbinden zeigt Slot 0 „confirmed“.</p>
+        <p>Zurück zur offiziellen Version: auf demselben Weg <code>sk75-iso-rf24g-zmk.signed.bin</code> aufspielen.</p>
+      </section>
+    </div>
+    <p class="einzeln">Alle Einzelheiten, Kennungen und was mit der Belegung passiert: <a href="https://github.com/snowP111/sk75/blob/main/firmware/ANLEITUNG.md" target="_blank" rel="noopener noreferrer">firmware/ANLEITUNG.md auf GitHub</a></p>
+  </div>
+
+  <details class="selten" id="zurueck">
+    <summary>Zurück zum Original von Womier</summary>
+    <p>Im WebFlasher Reiter „3. ZMK Backup &amp; Stock Restore“: „Connect USB (Console)“, deine <code>tlsr9511_stock_backup.bin</code> wählen, „Stage, Verify &amp; Restore“. Geht mit der neuen Firmware und auch, solange nur die Bridge läuft.</p>
+    <p>Ohne eigene Sicherung: die Datei von Womier wählen. Bei ISO-DE vorher den Abschnitt „ISO-DE Patcher“ auf derselben Seite lesen.</p>
+    <p class="klein leise">Adresse, falls diese Seite den Knopf nicht mehr freigibt:<br><code>jfiedelak.github.io/rainy75-sk75-zmk/flasher/</code></p>
+  </details>
+  <details class="selten" id="notfall">
+    <summary>Notfall: Wenn nichts mehr geht</summary>
+    <p>Kabel ziehen, Funkschalter aus, direkt am Rechner neu anstecken.</p>
+    <p>Meldet sich die Tastatur als „ZMK OTA Bridge“: nicht noch einmal die Bridge aufspielen, sondern die Original-Firmware sichern („Zum ersten Mal“, Schritt 5) oder zurück zum Original.</p>
+    <p>Erkennt der Rechner gar nichts mehr, hilft nur Hardware: Gehäuse öffnen und über die SWS-Kontakte mit einem Telink Burning EVK neu schreiben. <a href="https://github.com/jfiedelak/rainy75-sk75-zmk/blob/v0.5.1/docs/recovery.md" target="_blank" rel="noopener noreferrer">Anleitung des Projekts</a></p>
+  </details>
+</main>
+<noscript>Diese Seite braucht JavaScript.</noscript>
 </body>
 </html>
