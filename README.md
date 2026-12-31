@@ -10,7 +10,7 @@
   - `js/geraet.js` Verbinden, Lesen, Schreiben mit Zurücklesen · `js/smp.js` Licht und Einstellungen (SMP, Gruppen 65 und 67) · `js/studio.js` Tasten (ZMK Studio) · `js/erlaubt.js` lässt nur erlaubte Befehle durch
   - `js/profile.js` Profile und Dateien · `js/alt.js` Sicherungen des früheren Treibers · `js/effekte.js` rechnet die Effekte der Firmware nach
   - `vendor/` fremde Bibliothek und Schriften, je mit Herkunft und Lizenz
-- `docs/flashen.html` bereitet das Flashen vor: Check (liest nur), Bauform, Checkliste, Ablauf und Rückweg. Geflasht wird im WebFlasher des Firmware-Projekts.
+- `docs/flashen.html` führt in Schritten durchs Flashen: zum ersten Mal (Check, liest nur; Bauform, Checkliste, Ablauf) oder eine neue Version, wenn ZMK schon läuft. Geflasht wird im WebFlasher des Firmware-Projekts.
 - `firmware/` baut auf GitHub die Tastatur-Firmware aus einer festen Vorlage: [Bau](firmware/README.md) · [Aufspielen](firmware/ANLEITUNG.md)
 - [DESIGN.md](DESIGN.md) Gestaltung · [STAND.md](STAND.md) Stand und Entscheidungen
 
