@@ -38,7 +38,7 @@ const ende = async (p, n) => { pruefe(`${n}: keine Fehler in der Konsole`, !p.fe
   await haupt(p, "tasten"); pruefe("vierzehn in Gruppen gespeichert", await kapsel(p, "14 Tasten gespeichert"));
   await p.click(an("tasten") + ".seg button:nth-child(4)"); await taste(p, "tasten", 3); await p.click('[data-f=tMedien]'); await p.locator(an("tasten") + ".wahl button").first().click(); await haupt(p, "tasten"); pruefe("vierte Ebene wird angelegt", await kapsel(p, "1 Taste gespeichert") && await p.evaluate(() => __sk75.ebenen.length === 4));
   await p.keyboard.press("Control+k"); await p.keyboard.type("welle"); await p.keyboard.press("Enter"); pruefe("Suche setzt den Effekt", await bis(p, () => __sk75.werte.get("rgb.effect").w === "wave"));
-  await p.keyboard.press("Control+k"); await p.keyboard.type("tastentest"); await p.keyboard.press("Enter"); await p.keyboard.press("g"); await p.keyboard.press("h"); pruefe("Tastentest zählt", await bis(p, () => /2\/82/.test(document.body.innerText))); await p.click("[data-f=testende]");
+  await p.keyboard.press("Control+k"); await p.keyboard.type("tastentest"); await p.keyboard.press("Enter"); pruefe("Tastentest: das Enter aus der Suche zählt nicht", await bis(p, () => /\b0\/82/.test(document.body.innerText))); await p.keyboard.press("g"); await p.keyboard.press("h"); await p.waitForTimeout(200); pruefe("Tastentest zählt", /\b2\/82/.test(await text(p, an("tasten"))), await text(p, an("tasten") + ".gross-pixel")); await p.click("[data-f=testende]");
   await p.focus(an("tasten") + '[data-i="0"]'); await p.keyboard.press("ArrowDown"); await p.keyboard.press("ArrowRight"); pruefe("Pfeiltasten gehen über die Tastatur", await p.evaluate(() => document.activeElement.dataset.i === "16"));
   await p.click("#gross"); await bis(p, () => document.querySelector("#proto").classList.contains("gross")); await p.fill("#filter input", "set_layer_binding"); await p.locator("#pl .pz:not(.kopfz)").first().click(); pruefe("Aufschlüsselung mit echten Bytes", /AB/.test(await text(p, "#detail .hex"))); await bild(p, "protokoll"); await p.click("#gross");
   await ende(p, "Tasten"); await c.close();
@@ -55,6 +55,68 @@ const ende = async (p, n) => { pruefe(`${n}: keine Fehler in der Konsole`, !p.fe
   await p.locator(an("licht") + ".seg button").nth(1).click(); await bis(p, () => __sk75.host); await p.evaluate(() => { __sk75.fnTaste("rgb.effect", "rain"); }); 
   await p.evaluate(() => dispatchEvent(new Event("pagehide"))); pruefe("beim Schließen clear", await bis(p, () => __sk75.smp.at(-1).gruppe === 65 && __sk75.smp.at(-1).id === 2 || __sk75.host === null));
   await ende(p, "Licht"); await c.close();
+}
+{ // ---------- Lichtvorlagen ----------
+  const lang = "Sehr langer Name für die Vorlage zum späten Zocken mit WASD und Pfeilen";
+  const viele = Array.from({ length: 30 }, (_, i) => ({ id: "v" + i, name: i === 7 ? lang : `Vorlage ${i + 1}`, ...(i % 2 ? { einstellungen: null, einzeln: { rest: null, farben: { 0: "#5fd0c8" } } } : { einstellungen: { "rgb.effect": "rainbow", "rgb.hue": i }, einzeln: null }) }));
+  // Die Liste steht fest oben im Feld, ganz sichtbar, und lässt den Einstellungen Platz
+  const lage = (p) => p.evaluate(() => { const s = document.querySelector(".seite:nth-child(3) .panel"), r = (q) => s.querySelector(q).getBoundingClientRect(), a = s.getBoundingClientRect(), v = r(".vorlagen"), l = s.querySelector(".vliste"), rest = r(".rollt"); return { oben: Math.round(v.top - a.top), ganz: v.bottom <= a.bottom + 1 && a.bottom <= innerHeight, liste: l.clientHeight, rollt: l.scrollHeight > l.clientHeight, rest: Math.round(rest.height), quer: l.scrollWidth <= l.clientWidth }; });
+  const markiert = (p) => p.evaluate(() => { const u = document.querySelector(".seite:nth-child(3) .vliste"), li = u.querySelector("li.an"); if (!li) return null; const a = u.getBoundingClientRect(), b = li.getBoundingClientRect(); return { name: li.querySelector(".t").innerText, stand: li.querySelector(".r").innerText, sichtbar: b.top >= a.top - 1 && b.bottom <= a.bottom + 1 }; });
+  const stehtDa = (p, name, stand = "gilt") => bis(p, ([n, s]) => { const li = document.querySelector(".seite:nth-child(3) .vliste li.an"); return li?.querySelector(".t").innerText === n && li.querySelector(".r").innerText.trim() === s; }, [name, stand]);
+  const modus = (p) => p.innerText(an("licht") + '.kopf .seg [aria-pressed="true"]');
+  const eintrag = (p, n) => p.click(`${an("licht")}.vliste .name[title^="${n} ("]`);
+  const sichern = async (p, n) => { await haupt(p, "licht"); await p.fill("#frage input", n); await p.keyboard.press("Enter"); };
+  const menue = async (p, n, was) => { await p.click(`${an("licht")}[aria-label="Vorlage ${n}: umbenennen oder löschen"]`); await p.click(`#menue button:has-text("${was}")`); };
+  const einzeln = (p) => p.locator(an("licht") + ".kopf .seg button").nth(1).click();
+  const host = (p) => bis(p, () => __sk75.host !== null), fertig = (p) => bis(p, () => !document.querySelector("#weide").innerText.includes("wird gesetzt"));
+  const petrol = (p) => p.evaluate(() => __sk75.farben.filter((f) => f.join() === "95,208,200").length);
+
+  for (const [breite, hoehe] of [[1440, 900], [1280, 720]]) {
+    const c = await kontext({ breite, hoehe }), p = await verbunden(c, {}, { vorher: `localStorage.setItem("hirte-vorlagen", ${JSON.stringify(JSON.stringify(viele))})` }), g = `${breite}×${hoehe}`; await zu(p, "licht"); await p.waitForTimeout(300);
+    for (const art of ["Effekt", "Einzelne Tasten"]) {
+      if (art !== "Effekt") await einzeln(p); await p.waitForTimeout(150); const m = await lage(p);
+      pruefe(`${g} ${art}: Vorlagen oben, ohne zu rollen, begrenzt`, m.oben === 0 && m.ganz && m.rollt && m.liste >= 90 && m.rest >= 110 && m.quer, JSON.stringify(m));
+      pruefe(`${g} ${art}: alle 30 in einer Liste, zwei Zeichen`, await p.locator(an("licht") + ".vliste li").count() === 30 && await p.evaluate(() => new Set([...document.querySelectorAll(".seite:nth-child(3) .vliste .name svg path")].map((x) => x.getAttribute("d"))).size === 2));
+    }
+    await eintrag(p, "Vorlage 29"); pruefe(`${g}: Klick wendet an, wechselt zum Effekt`, await stehtDa(p, "Vorlage 29") && await modus(p) === "Effekt" && await p.evaluate(() => __sk75.werte.get("rgb.effect").w === "rainbow" && __sk75.werte.get("rgb.hue").w === 28)); pruefe(`${g}: Rollstelle bleibt, markierte sichtbar`, (await markiert(p)).sichtbar);
+    await eintrag(p, "Vorlage 30"); pruefe(`${g}: Klick wechselt zu einzelnen Tasten`, await stehtDa(p, "Vorlage 30") && await modus(p) === "Einzelne Tasten" && await host(p));
+    await eintrag(p, lang); await stehtDa(p, lang); pruefe(`${g}: langer Name höchstens zwei Zeilen, ohne angeschnittene dritte`, await p.evaluate(() => { const t = document.querySelector(".seite:nth-child(3) .vliste li.an .t"), s = getComputedStyle(t); return t.clientHeight <= 2 * parseFloat(s.lineHeight) + 1 && s.paddingTop === "0px"; })); pruefe(`${g}: nichts läuft quer`, (await lage(p)).quer && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await bild(p, `vorlagen-lang-${hoehe}`);
+    await p.click("[data-f=gWASD]"); await p.click("[data-f=Rosa]"); await stehtDa(p, lang, "geändert"); await p.waitForTimeout(200); const m = await lage(p); pruefe(`${g}: „geändert“ mit beiden Knöpfen, Platz bleibt`, m.ganz && m.rest >= 140 && await p.isVisible("[data-f=vauf]") && await p.isVisible("[data-f=vneu]"), JSON.stringify(m)); await bild(p, `vorlagen-geaendert-${hoehe}`);
+    await sichern(p, "Ganz neu"); pruefe(`${g}: neue Vorlage oben, sichtbar und markiert`, await stehtDa(p, "Ganz neu") && (await markiert(p)).sichtbar);
+    await ende(p, "Vorlagen " + g); await c.close();
+  }
+
+  const c = await kontext(), p = await verbunden(c); await zu(p, "licht");
+  await p.click('[data-f="wave"]'); await fertig(p); await sichern(p, "Meer"); pruefe("gesichert: sichtbar und markiert", await stehtDa(p, "Meer"));
+  await einzeln(p); await p.click("[data-f=gWASD]"); await p.click("[data-f=Petrol]"); await host(p); await sichern(p, "Zocken"); pruefe("einzelne Tasten gesichert und markiert", await stehtDa(p, "Zocken") && await p.locator(an("licht") + ".vliste li").count() === 2);
+  await eintrag(p, "Meer"); pruefe("Effekt-Vorlage beendet die einzelnen Tasten", await stehtDa(p, "Meer") && await bis(p, () => __sk75.host === null) && await modus(p) === "Effekt");
+  await p.click('[data-f="rain"]'); pruefe("anderer Effekt: geändert", await stehtDa(p, "Meer", "geändert")); await p.click("[data-f=vauf]"); pruefe("aktualisiert", await stehtDa(p, "Meer") && await p.evaluate(() => JSON.parse(localStorage.getItem("hirte-vorlagen")).find((v) => v.name === "Meer").einstellungen["rgb.effect"] === "rain"));
+  await p.click('[data-f="comet"]'); await stehtDa(p, "Meer", "geändert"); await p.click("[data-f=vneu]"); await p.fill("#frage input", "Komet"); await p.keyboard.press("Enter"); pruefe("als neue gesichert, alte unverändert", await stehtDa(p, "Komet") && await p.evaluate(() => { const l = JSON.parse(localStorage.getItem("hirte-vorlagen")); return l.length === 3 && l.find((v) => v.name === "Meer").einstellungen["rgb.effect"] === "rain"; }));
+  await menue(p, "Komet", "Umbenennen"); await p.fill("#frage input", "Schweif"); await p.keyboard.press("Enter"); pruefe("umbenannt", await stehtDa(p, "Schweif"));
+  await menue(p, "Schweif", "Löschen"); pruefe("Löschen fragt nach", await bis(p, () => /„Schweif“ löschen\?/.test(document.querySelector("#frage[open]")?.innerText ?? ""))); await p.click('#frage button:text-is("Abbrechen")'); pruefe("abgebrochen: bleibt", await p.locator(an("licht") + ".vliste li").count() === 3); await menue(p, "Schweif", "Löschen"); await p.click("#frage .haupt"); pruefe("gelöscht", await bis(p, () => document.querySelectorAll(".seite:nth-child(3) .vliste li").length === 2) && await p.evaluate(() => __sk75.werte.get("rgb.effect").w === "comet"));
+  await bild(p, "vorlagen");
+
+  // ---------- Letztes eigenes Licht ----------
+  const neuVerbinden = async (dazwischen = () => {}) => { await p.evaluate(() => __sk75.ziehAb()); await bis(p, () => document.querySelector("#weide").innerText.includes("Licht unbekannt")); await p.evaluate(dazwischen); await p.evaluate(() => __sk75.steckAn()); return bis(p, () => !document.querySelector("#weide").innerText.includes("Licht unbekannt"), null, 8000); };
+  await p.addInitScript(() => { const e = sessionStorage.getItem("effekt"); if (e) __sk75.werte.get("rgb.effect").w = e; }); // die Tastatur selbst lädt nicht neu
+  const neuLaden = async () => { await p.evaluate(() => sessionStorage.setItem("effekt", __sk75.werte.get("rgb.effect").w)); await p.reload(); await bis(p, () => !document.querySelector("#weide").innerText.includes("Licht unbekannt")); await p.waitForTimeout(500); await zu(p, "licht"); };
+  await eintrag(p, "Zocken"); await stehtDa(p, "Zocken"); await neuLaden(); pruefe("neu geöffnet: einzelne Tasten von selbst wieder da", await host(p) && await petrol(p) === 4); pruefe("Meldung nennt die Vorlage", await kapsel(p, "„Zocken“ wiederhergestellt")); pruefe("Modus und Markierung passen", await stehtDa(p, "Zocken") && await modus(p) === "Einzelne Tasten"); await bild(p, "wiederhergestellt");
+  pruefe("Hinweis bleibt, kurz", await p.evaluate(() => { const t = document.querySelector(".seite:nth-child(3) .rollt .hinweis").innerText; return /nur, solange Hirte offen ist/i.test(t) && t.length < 90; }));
+  await p.click("[data-f=gPfeile]"); await p.click("[data-f=Petrol]"); await stehtDa(p, "Zocken", "geändert"); await neuVerbinden(); pruefe("wieder angesteckt: auch ungesicherte Farben", await host(p) && await petrol(p) === 8 && await kapsel(p, "Einzelne Tasten wiederhergestellt"));
+  await neuVerbinden(() => __sk75.fnTaste("rgb.val", 80)); pruefe("nur Helligkeit an der Tastatur: trotzdem wieder da", await host(p));
+  await neuVerbinden(() => __sk75.fnTaste("rgb.effect", "plasma")); await p.waitForTimeout(400); pruefe("Effekt an der Tastatur gewählt: der gilt", await p.evaluate(() => __sk75.host === null) && await modus(p) === "Effekt" && await p.locator(an("licht") + ".vliste li.an").count() === 0);
+  await neuVerbinden(() => __sk75.fnTaste("rgb.effect", "comet")); await p.waitForTimeout(400); pruefe("und bleibt gewählt", await p.evaluate(() => __sk75.host === null));
+  await eintrag(p, "Zocken"); await host(p); await neuVerbinden(() => __sk75.fnTaste("rgb.on", false)); await p.waitForTimeout(400); pruefe("Licht an der Tastatur aus: bleibt aus", await p.evaluate(() => __sk75.host === null));
+  for (const [was, tu] of [["Effekt in Hirte", () => p.click('[data-f="solid"]')], ["Reiter Effekt", async () => {}]]) {
+    await eintrag(p, "Zocken"); await host(p); await p.locator(an("licht") + ".kopf .seg button").nth(0).click(); await bis(p, () => __sk75.host === null); await tu(); await fertig(p); await neuVerbinden(); await p.waitForTimeout(400); pruefe(`${was} gewählt: nichts wiederhergestellt`, await p.evaluate(() => __sk75.host === null));
+  }
+  await eintrag(p, "Zocken"); await host(p); await p.evaluate(() => __sk75.fnTaste("rgb.effect", "rain")); await p.evaluate(() => (__sk75.host = null)); pruefe("an der Tastatur beendet, Hirte offen", await kapsel(p, "an der Tastatur beendet", 14000)); await neuVerbinden(); await p.waitForTimeout(400); pruefe("danach nichts wiederhergestellt", await p.evaluate(() => __sk75.host === null));
+  await ende(p, "Licht merken"); await c.close();
+
+  const c2 = await kontext(), o = await verbunden(c2, {}, { vorher: () => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("SecurityError"); } }) }); await zu(o, "licht");
+  await einzeln(o); await o.click("[data-f=gWASD]"); await o.click("[data-f=Petrol]"); await host(o); await sichern(o, "Flüchtig"); pruefe("ohne Speicher: Vorlage da und markiert, Warnung", await stehtDa(o, "Flüchtig") && await kapsel(o, "Browser speichert nichts"));
+  await o.evaluate(() => __sk75.ziehAb()); await o.waitForTimeout(300); await o.evaluate(() => __sk75.steckAn()); pruefe("ohne Speicher: nach dem Anstecken wieder da", await bis(o, () => __sk75.host !== null && __sk75.farben.filter((f) => f.join() === "95,208,200").length === 4, null, 8000));
+  await ende(o, "ohne Speicher"); await c2.close();
 }
 { // ---------- Abbruch und Rückkehr ----------
   for (const weg of ["Fertig speichern", "Verwerfen"]) {

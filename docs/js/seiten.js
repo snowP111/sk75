@@ -4,8 +4,8 @@ import { T, POS, GRUPPEN, MODS } from "./tastatur.js";
 import { taste, auswahl, halten, mitMods, gleich } from "./belegung.js";
 import { effektname, hsv } from "./effekte.js";
 import { NAMEN, zeigWert, farbe as alsFarbe, farbzahl, gleich as gleicherWert } from "./einstellungen.js";
-import { PROFILFARBEN, neueId, profilwerte } from "./profile.js";
-import { Z, geraet, male, belege, rueck, speichere, verwerfe, zuruecknehmen, merke, bereinige, binding, karte, zeig, wo, schluessel, wert, lichtwerte, setze, sendeEinzel, endeEinzel, einzelLeer, stand, unterschied, anders, profil, wechsle, legeAn, freierName, sichereListe, sichereVorlagen, scanne, offen, mehrzahlTasten } from "./zustand.js";
+import { PROFILFARBEN, neueId } from "./profile.js";
+import { Z, geraet, male, belege, rueck, speichere, verwerfe, zuruecknehmen, merke, bereinige, binding, karte, zeig, wo, schluessel, wert, lichtwerte, setze, sendeEinzel, endeEinzel, einzelLeer, stand, unterschied, anders, profil, wechsle, legeAn, freierName, sichereListe, sichereVorlagen, nimmVorlage, aktuelleVorlage, geaendert, vorlageInhalt, vergissEinzel, scanne, offen, mehrzahlTasten } from "./zustand.js";
 import { brett, maleBrett } from "./brett.js";
 import { waehleDatei, ladeHerunter, alteProfile } from "./datei.js";
 
@@ -27,7 +27,7 @@ function kopfzeile(id, links, menue, haupt) {
   halte(S[id].kopf, () => S[id].kopf.replaceChildren(...[...links, h("span", { class: "dehn" }), m, k].filter(Boolean))); S[id].tu = haupt && !haupt.aus ? haupt.tu : null;
 }
 // Neu zeichnen, ohne den Fokus und die Rollstelle zu verlieren
-function halte(p, tu) { const fok = p.contains(document.activeElement) ? document.activeElement.dataset.f : null, alt = $(".rollt", p)?.scrollTop; tu(); if (alt) { const r = $(".rollt", p); if (r) r.scrollTop = alt; } if (fok) $(`[data-f="${CSS.escape(fok)}"]`, p)?.focus({ preventScroll: true }); }
+function halte(p, tu) { const fok = p.contains(document.activeElement) ? document.activeElement.dataset.f : null, alt = [".rollt", ".vliste"].map((s) => [s, $(s, p)?.scrollTop]); tu(); for (const [s, y] of alt) { const r = y && $(s, p); if (r) r.scrollTop = y; } if (fok) $(`[data-f="${CSS.escape(fok)}"]`, p)?.focus({ preventScroll: true }); }
 const fuelle = (id, ...teile) => halte(S[id].panel, () => S[id].panel.replaceChildren(...teile.flat().filter(Boolean)));
 const hinweis = (...t) => h("p", { class: "hinweis" }, h("span", {}, t));
 const griff = () => h("div", { class: "griff2" }, h("span", { class: "capz" }, "Fn"), h("span", {}, "halten, dann"), h("span", { class: "capz" }, "Esc"));
@@ -151,29 +151,55 @@ function faerbe(f) { if (f) Z.farbe = f; if (!Z.lichtwahl.size) return melde("Er
 export async function lichtart(k) { Z.lichtart = k; male(); if (k === "einzel" ? !einzelLeer() : false) await sendeEinzel(); if (k === "effekt") await endeEinzel(); male(); }
 export function waehleEffekt(e) { Z.lichtart = "effekt"; if (wert("rgb.on") === false) setze("rgb.on", true); setze("rgb.effect", e); }
 function vorlageSichern() {
-  const einzel = Z.lichtart === "einzel"; namensfrage("Als Vorlage sichern", einzel ? "Einzelne Tasten" : effektname(lichtwerte().effect), "Sichern", (name) => { Z.vorlagen.unshift({ id: neueId(), name, einstellungen: einzel ? null : Object.fromEntries(Object.entries(profilwerte(geraet.werte)).filter(([k]) => NAMEN[k].ort === "licht")), einzeln: einzel ? structuredClone(Z.einzel) : null }); sichereVorlagen(); melde("Als Vorlage gesichert"); male(); }, { text: einzel ? "Farben der einzelnen Tasten und die Grundfarbe." : "Effekt, Farbe, Sättigung, Helligkeit und Tempo." });
+  const einzel = Z.lichtart === "einzel"; namensfrage("Als Vorlage sichern", einzel ? "Einzelne Tasten" : effektname(lichtwerte().effect), "Sichern", (name) => {
+    const v = { id: neueId(), name, ...vorlageInhalt() }; Z.vorlagen.unshift(v); nimmVorlage(v.id); sichereVorlagen("Als Vorlage gesichert");
+    if (v.einzeln && !geraet.licht.an) sendeEinzel(); male(); // die neue Vorlage soll auch gelten
+  }, { text: einzel ? "Farben der einzelnen Tasten und die Grundfarbe." : "Effekt, Farbe, Sättigung, Helligkeit und Tempo." });
 }
-async function vorlageAn(v) { if (!geraet.konsole) return melde("Erst verbinden", "anschluss"); if (v.einzeln) { Z.einzel = structuredClone(v.einzeln); Z.lichtart = "einzel"; await sendeEinzel(); } else { Z.lichtart = "effekt"; for (const [k, w] of Object.entries(v.einstellungen)) if (!gleicherWert(wert(k), w)) setze(k, w); } male(); }
-const vorlagenliste = () => { const l = Z.vorlagen.filter((v) => !!v.einzeln === (Z.lichtart === "einzel")); return l.length ? [h("h3", {}, "Vorlagen"), h("ul", { class: "liste" }, l.map((v) => h("li", {}, h("button", { class: "name", title: v.name, "data-f": "v" + v.id, onclick: () => vorlageAn(v) }, ico("licht"), h("span", { class: "t" }, v.name)), h("button", { class: "knopf nackt rund", "aria-label": `Vorlage ${v.name} löschen`, title: "Löschen", onclick: () => frage(`„${kurz(v.name, 40)}“ löschen?`, "Nur die Vorlage verschwindet, das Licht bleibt.", [["Löschen", () => { Z.vorlagen = Z.vorlagen.filter((x) => x !== v); sichereVorlagen(); male(); }]]) }, ico("weg")))))] : null; };
+async function vorlageAn(v) {
+  if (!geraet.konsole) return melde("Erst verbinden", "anschluss");
+  nimmVorlage(v.id);
+  if (v.einzeln) { Z.einzel = structuredClone(v.einzeln); Z.lichtart = "einzel"; await sendeEinzel(); }
+  else { Z.lichtart = "effekt"; const aus = endeEinzel(); for (const [k, w] of Object.entries(v.einstellungen)) if (geraet.werte.has(k) && !gleicherWert(wert(k), w)) setze(k, w); await aus; }
+  male();
+}
+function vorlageNeuName(v) { namensfrage("Vorlage umbenennen", v.name, "Ändern", (name) => { v.name = name; sichereVorlagen(); male(); }); }
+function vorlageWeg(v) { frage(`„${kurz(v.name, 40)}“ löschen?`, "Nur die Vorlage verschwindet, das Licht bleibt.", [["Löschen", () => { Z.vorlagen = Z.vorlagen.filter((x) => x.id !== v.id); if (Z.vorlage === v.id) nimmVorlage(null); sichereVorlagen(); male(); }]]); }
+// Steht fest über den Einstellungen: Effekte und einzelne Tasten zusammen, am Zeichen erkennbar
+function vorlagenblock() {
+  const l = Z.vorlagen; if (!l.length) return null;
+  const an = aktuelleVorlage(), neu = !!an && geaendert(an);
+  return h("div", { class: "vorlagen" }, h("h3", {}, "Vorlagen", h("span", { class: "leise klein" }, String(l.length))),
+    h("ul", { class: "liste vliste" }, l.map((v) => { const art = v.einzeln ? "einzelne Tasten" : "Effekt", gilt = an?.id === v.id; return h("li", { class: gilt ? "an" : "" },
+      h("button", { class: "name", title: `${v.name} (${art})`, "data-f": "v" + v.id, "aria-current": gilt ? "true" : null, "aria-label": `${v.name}, ${art}${gilt ? (neu ? ", geändert" : ", gilt") : ""}`, onclick: () => vorlageAn(v) }, ico(v.einzeln ? "tasten" : "licht"), h("span", { class: "t" }, v.name), gilt ? h("span", { class: "r" }, ico(neu ? "stift" : "ok"), neu ? "geändert" : "gilt") : null),
+      h("button", { class: "knopf nackt rund", "aria-label": `Vorlage ${v.name}: umbenennen oder löschen`, title: "Umbenennen, löschen", "aria-haspopup": "menu", "data-f": "vm" + v.id, onclick: (e) => zeigeMenue(e.currentTarget, [["Umbenennen …", "stift", () => vorlageNeuName(v)], ["Löschen …", "weg", () => vorlageWeg(v), true]]) }, ico("mehr"))); })),
+    neu ? h("div", { class: "vtun" }, h("button", { class: "knopf", "data-f": "vauf", disabled: !!an.einzeln && einzelLeer(), onclick: () => { Object.assign(an, vorlageInhalt()); sichereVorlagen("Vorlage aktualisiert"); male(); } }, "Aktualisieren"), h("button", { class: "knopf", "data-f": "vneu", disabled: !!an.einzeln && einzelLeer(), onclick: vorlageSichern }, "Als neue sichern")) : null);
+}
+// Die geltende Vorlage in ihrer Liste sichtbar machen, ohne sonst etwas zu rollen
+function rolleZurVorlage() {
+  const u = $(".vliste", S.licht.panel), li = u && $("li.an", u); if (!Z.zeigeVorlage || !li) return;
+  Z.zeigeVorlage = false; const a = li.offsetTop - u.offsetTop; if (a < u.scrollTop) u.scrollTop = a; else if (a + li.offsetHeight > u.scrollTop + u.clientHeight) u.scrollTop = a + li.offsetHeight - u.clientHeight;
+}
 export function maleLichtseite() {
   const L = lichtwerte(), an = !!geraet.konsole, einzel = Z.lichtart === "einzel", leuchtet = geraet.licht.an, wartet = Z.will.size > 0;
   kopfzeile("licht", [seg([["effekt", "Effekt"], ["einzel", "Einzelne Tasten"]], Z.lichtart, lichtart, "Art"), an && !einzel ? schalter(L.on, (x) => setze("rgb.on", x), "Licht", "Licht") : null, h("span", { class: "art " + (an ? "" : "leise"), "aria-live": "off" }, ico(!an ? "warn" : wartet ? "uhr" : "ok"), !an ? "nicht verbunden" : wartet ? "wird gesetzt" : einzel ? (leuchtet ? `leuchtet seit ${zeit(geraet.licht.seit)}` : "leuchtet noch nicht") : "gilt sofort, ohne Speichern")],
-    an ? () => [einzel && !einzelLeer() && ["Einzelne Farben löschen", "weg", () => { Z.einzel = { rest: null, farben: {} }; Z.lichtwahl.clear(); endeEinzel().then(male); male(); }], ["Licht auf Werkseinstellung …", "weg", () => frage("Licht zurücksetzen?", "Effekt, Farben und alle Lichteinstellungen gehen auf den Stand der Firmware zurück. Tasten und Profile bleiben.", [["Zurücksetzen", () => { geraet.setzeZurueck([...geraet.werte].filter(([k, e]) => /^(rgb|ind)\./.test(k) && !e.nurLesen).map(([k]) => k)).then(() => melde("Licht zurückgesetzt"), (e) => melde(e.message, "warn")); }]]), true]].filter(Boolean) : null,
+    an ? () => [einzel && !einzelLeer() && ["Einzelne Farben löschen", "weg", () => { Z.einzel = { rest: null, farben: {} }; Z.lichtwahl.clear(); endeEinzel().then(male); male(); }], ["Licht auf Werkseinstellung …", "weg", () => frage("Licht zurücksetzen?", "Effekt, Farben und alle Lichteinstellungen gehen auf den Stand der Firmware zurück. Tasten und Profile bleiben.", [["Zurücksetzen", () => { vergissEinzel(); geraet.setzeZurueck([...geraet.werte].filter(([k, e]) => /^(rgb|ind)\./.test(k) && !e.nurLesen).map(([k]) => k)).then(() => melde("Licht zurückgesetzt"), (e) => melde(e.message, "warn")); }]]), true]].filter(Boolean) : null,
     { t: "Als Vorlage sichern", i: "plus", aus: !an || (einzel && einzelLeer()), tu: vorlageSichern });
   maleBrett("licht");
-  if (!an) return fuelle("licht", h("div", { class: "rollt" }, h("h2", {}, geraet.verbunden ? "Anschluss für das Licht fehlt" : "Keine Verbindung"), hinweis(geraet.verbunden ? "Unter „Anschluss“ den zweiten Anschluss freigeben." : "Tastatur anstecken und unter „Anschluss“ scannen. Für das Licht braucht es kein Fn + Esc.")));
-  if (einzel) return fuelle("licht", h("div", { class: "rollt" },
-    h("p", { class: "hinweis" }, ico("uhr"), h("span", {}, h("b", {}, "Leuchtet nur, solange Hirte offen ist."), ` 30 Sekunden nach dem letzten Befehl kehrt die Tastatur zu „${effektname(L.effect)}“ zurück. Hirte frischt alle 10 Sekunden auf.`)),
+  const fest = vorlagenblock(), zeigen = (rest) => { fuelle("licht", fest, rest); rolleZurVorlage(); };
+  if (!an) return zeigen(h("div", { class: "rollt" }, h("h2", {}, geraet.verbunden ? "Anschluss für das Licht fehlt" : "Keine Verbindung"), hinweis(geraet.verbunden ? "Unter „Anschluss“ den zweiten Anschluss freigeben." : "Tastatur anstecken und unter „Anschluss“ scannen. Für das Licht braucht es kein Fn + Esc.")));
+  if (einzel) return zeigen(h("div", { class: "rollt" },
+    h("p", { class: "hinweis" }, ico("uhr"), h("span", {}, h("b", {}, "Leuchtet nur, solange Hirte offen ist."), " Beim nächsten Verbinden kommt es wieder.")),
     h("div", { class: "zeile" }, h("b", {}, Z.lichtwahl.size ? `${Z.lichtwahl.size} gewählt` : "Tasten wählen"), h("span", { class: "leise klein" }, "klicken oder aufziehen")),
     h("div", { class: "wahl", style: "grid-template-columns:repeat(3,1fr)" }, Object.entries(GRUPPEN).map(([n, g]) => h("button", { "data-f": "g" + n, "aria-pressed": String(g.length === Z.lichtwahl.size && g.every((i) => Z.lichtwahl.has(i))), onclick: () => { Z.lichtwahl = new Set(g); maleLichtseite(); } }, n))),
     h("div", { class: "farben" }, FARBEN.map(([n, f]) => h("button", { "data-f": n, style: "--f:" + f, "aria-label": n, title: n, onclick: () => faerbe(f) }, Z.farbe === f ? ico("ok") : "")), h("label", { title: "Eigene Farbe" }, ico("stift"), h("input", { type: "color", value: Z.farbe, "data-f": "eigen", "aria-label": "Eigene Farbe", onchange: (e) => faerbe(e.target.value) }))),
     h("button", { class: "knopf", "data-f": "ohne", disabled: ![...Z.lichtwahl].some((i) => Z.einzel.farben[i]), onclick: () => faerbe(null) }, "Farbe wegnehmen"),
     h("div", { class: "zeile kante" }, "Alle übrigen", h("div", { class: "seg" }, [["dunkel", "dunkel"], ["farbe", "Grundfarbe"]].map(([k, t]) => h("button", { "data-f": "r" + k, "aria-pressed": String((k === "farbe") === !!Z.einzel.rest), onclick: () => { Z.einzel.rest = k === "farbe" ? Z.einzel.rest ?? "#2a1a4a" : null; sendeEinzel(); male(); } }, t)))),
-    Z.einzel.rest ? h("div", { class: "zeile" }, "Grundfarbe", h("span", { class: "farben", style: "grid-template-columns:64px" }, h("label", { style: `background:${Z.einzel.rest}` }, h("input", { type: "color", value: Z.einzel.rest, "data-f": "grund", "aria-label": "Grundfarbe", onchange: (e) => { Z.einzel.rest = e.target.value; sendeEinzel(); male(); } })))) : null, vorlagenliste()));
+    Z.einzel.rest ? h("div", { class: "zeile" }, "Grundfarbe", h("span", { class: "farben", style: "grid-template-columns:64px" }, h("label", { style: `background:${Z.einzel.rest}` }, h("input", { type: "color", value: Z.einzel.rest, "data-f": "grund", "aria-label": "Grundfarbe", onchange: (e) => { Z.einzel.rest = e.target.value; sendeEinzel(); male(); } })))) : null));
   const css = (a) => `rgb(${a.join(" ")})`, r = (k, n, spur) => { const e = geraet.werte.get(k), w = wert(k); return e ? h("label", { class: "regler" }, n, h("input", { type: "range", min: e.a, max: e.b, value: w, "data-f": k, style: "--spur:" + spur, oninput: (x) => { x.target.parentElement.lastChild.value = x.target.value; setze(k, +x.target.value); } }), h("output", {}, String(w))) : null; };
-  fuelle("licht", h("div", { class: "rollt" }, h("div", { class: "wahl", style: "grid-template-columns:repeat(3,1fr)", role: "group", "aria-label": "Effekt" }, (geraet.info?.fx ?? []).map((e) => h("button", { "data-f": e, "aria-pressed": String(L.effect === e), onclick: () => waehleEffekt(e) }, effektname(e)))),
+  zeigen(h("div", { class: "rollt" }, h("div", { class: "wahl", style: "grid-template-columns:repeat(3,1fr)", role: "group", "aria-label": "Effekt" }, (geraet.info?.fx ?? []).map((e) => h("button", { "data-f": e, "aria-pressed": String(L.effect === e), onclick: () => waehleEffekt(e) }, effektname(e)))),
     r("rgb.hue", "Farbe", "linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"), r("rgb.sat", "Sättigung", `linear-gradient(90deg,#ddd,${css(hsv(L.hue, 255, 255))})`), r("rgb.val", "Helligkeit", `linear-gradient(90deg,#1c0921,${css(hsv(L.hue, L.sat, 255))})`), r("rgb.speed", "Tempo", "var(--tief)"),
-    vorlagenliste(), h("h3", {}, "Verhalten"), werteliste("verhalten"), h("h3", {}, "Anzeigen"), werteliste("anzeige")));
+    h("h3", {}, "Verhalten"), werteliste("verhalten"), h("h3", {}, "Anzeigen"), werteliste("anzeige")));
 }
 
 // ---------- Makros: nur ein Hinweis ----------
