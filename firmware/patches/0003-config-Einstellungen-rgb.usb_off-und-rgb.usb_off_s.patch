@@ -1,0 +1,80 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: hirte build <build@localhost>
+Date: Thu, 31 Dec 2026 12:07:43 +0100
+Subject: [PATCH 3/5] config: Einstellungen rgb.usb_off und rgb.usb_off_s
+
+---
+ zmk/src/config/cfg_table.c            | 14 ++++++++++++++
+ zmk/src/config/cfg_table.h            |  4 ++++
+ zmk/src/config/tests/test_cfg_table.c |  4 ++++
+ 3 files changed, 22 insertions(+)
+
+diff --git a/zmk/src/config/cfg_table.c b/zmk/src/config/cfg_table.c
+index d0915db..410dfd4 100644
+--- a/zmk/src/config/cfg_table.c
++++ b/zmk/src/config/cfg_table.c
+@@ -39,6 +39,9 @@
+ #ifdef CONFIG_RAINY75_RF_24G
+ #include "rf_24g/zmk_24g.h"
+ #endif
++#ifdef CONFIG_HIRTE_LICHT
++#include <hirte/licht.h>
++#endif
+ 
+ LOG_MODULE_REGISTER(cfg_table, CONFIG_LOG_DEFAULT_LEVEL);
+ 
+@@ -185,6 +188,11 @@ static const struct cfg_def table[CFG_ID_COUNT] = {
+     [CFG_RF24G_TX_POWER] =
+         OWNED("rf24g.tx_power", CFG_ENUM, 0, 0, RF24G_TX_PWR_9DBM, rf24g_tx_power_name),
+ #endif
++#ifdef CONFIG_HIRTE_LICHT
++    /* Light off while the PC sleeps or is off, output on the cable. */
++    [CFG_RGB_USB_OFF] = OWNED("rgb.usb_off", CFG_BOOL, 0, 1, 1, NULL),
++    [CFG_RGB_USB_OFF_S] = OWNED("rgb.usb_off_s", CFG_UINT, 2, 600, 10, NULL),
++#endif
+ };
+ 
+ static uint32_t vals[CFG_ID_COUNT];
+@@ -232,6 +240,12 @@ static void push(uint8_t i) {
+     case CFG_RF24G_TX_POWER:
+         rf24g_set_tx_power((uint8_t)cfg_u(i));
+         return;
++#endif
++#ifdef CONFIG_HIRTE_LICHT
++    case CFG_RGB_USB_OFF:
++    case CFG_RGB_USB_OFF_S:
++        hirte_usb_ruhe_setzen(cfg_u(CFG_RGB_USB_OFF) != 0, (uint16_t)cfg_u(CFG_RGB_USB_OFF_S));
++        break;
+ #endif
+     default:
+         return;
+diff --git a/zmk/src/config/cfg_table.h b/zmk/src/config/cfg_table.h
+index 0689f96..ef8c3d3 100644
+--- a/zmk/src/config/cfg_table.h
++++ b/zmk/src/config/cfg_table.h
+@@ -38,6 +38,10 @@ enum cfg_id {
+     CFG_RF24G_PAIRED,
+     CFG_RF24G_RSSI,
+     CFG_RF24G_TX_POWER,
++#endif
++#ifdef CONFIG_HIRTE_LICHT
++    CFG_RGB_USB_OFF,
++    CFG_RGB_USB_OFF_S,
+ #endif
+     CFG_ID_COUNT
+ };
+diff --git a/zmk/src/config/tests/test_cfg_table.c b/zmk/src/config/tests/test_cfg_table.c
+index c896563..91d25e0 100644
+--- a/zmk/src/config/tests/test_cfg_table.c
++++ b/zmk/src/config/tests/test_cfg_table.c
+@@ -143,6 +143,10 @@ static const char *const keys[CFG_ID_COUNT] = {
+     [CFG_KB_OS_KEYS] = "kb.os_keys",
+     [CFG_KB_SLEEP_MIN] = "kb.sleep_min",
+     [CFG_KB_SLEEP_ON_USB] = "kb.sleep_on_usb",
++#ifdef CONFIG_HIRTE_LICHT
++    [CFG_RGB_USB_OFF] = "rgb.usb_off",
++    [CFG_RGB_USB_OFF_S] = "rgb.usb_off_s",
++#endif
+ };
+ 
+ static void test_accepted(void) {

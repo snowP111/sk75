@@ -1,0 +1,10 @@
+config HIRTE_LICHT
+	bool "Hirte: Lichtbilder, vier Effekte, Licht aus bei ruhendem USB"
+	default y
+	depends on RAINY_RGB && RAINY75_CONFIG && MCUMGR && SETTINGS && ZMK_USB
+	# 16 Effekte sind die Grenze der Liste rgb.cycle, walker wäre der 17.
+	depends on !RAINY_RGB_WALKER
+	help
+	  Eigener Code des Projekts sk75. Die Patches in firmware/patches
+	  rufen ihn aus rainy_rgb, den Einstellungen und der Fn-Ebene auf.
+	  mcumgr-Gruppe 72, siehe firmware/PROTOKOLL.md.

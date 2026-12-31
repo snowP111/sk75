@@ -1,0 +1,4 @@
+name: hirte-licht
+build:
+  cmake: .
+  kconfig: Kconfig

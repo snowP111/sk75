@@ -1,0 +1,95 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: hirte build <build@localhost>
+Date: Thu, 31 Dec 2026 12:07:43 +0100
+Subject: [PATCH 5/5] Fn+1..4: Lichtbilder
+
+---
+ zmk/boards/rainy75/rainy75.keymap      | 10 ++++++----
+ zmk/include/dt-bindings/rainy_rgb.h    |  6 ++++++
+ zmk/src/behaviors/behavior_rainy_rgb.c | 22 ++++++++++++++++++++++
+ 3 files changed, 34 insertions(+), 4 deletions(-)
+
+diff --git a/zmk/boards/rainy75/rainy75.keymap b/zmk/boards/rainy75/rainy75.keymap
+index 581b705..8781a24 100644
+--- a/zmk/boards/rainy75/rainy75.keymap
++++ b/zmk/boards/rainy75/rainy75.keymap
+@@ -83,10 +83,11 @@
+ #define K_FN_11      &matter_btn 11
+ #define K_FN_12      &matter_btn 12
+ #else
+-#define K_FN_1       &trans
+-#define K_FN_2       &trans
+-#define K_FN_3       &trans
+-#define K_FN_4       &trans
++/* light pictures 1..4 */
++#define K_FN_1       &rgb RGB_PIC1
++#define K_FN_2       &rgb RGB_PIC2
++#define K_FN_3       &rgb RGB_PIC3
++#define K_FN_4       &rgb RGB_PIC4
+ #define K_FN_5       &trans
+ #define K_FN_6       &trans
+ #define K_FN_7       &trans
+@@ -139,6 +140,7 @@
+ 			 * Fn+ESC = Studio unlock (press to allow ZMK Studio keymap editing)
+ 			 * Fn+Backspace = RGB toggle
+ 			 * Fn+Enter = RGB effect cycle
++			 * Fn+1..4 = light picture 1..4, again: back to the effect
+ 			 * Fn+# = RGB hue cycle
+ 			 * Fn+↑/↓ = RGB brightness up/down
+ 			 * Fn+←/→ = RGB speed down/up
+diff --git a/zmk/include/dt-bindings/rainy_rgb.h b/zmk/include/dt-bindings/rainy_rgb.h
+index e0d4d69..3a38772 100644
+--- a/zmk/include/dt-bindings/rainy_rgb.h
++++ b/zmk/include/dt-bindings/rainy_rgb.h
+@@ -10,5 +10,11 @@
+ #define RGB_SPI 6  /* speed increase */
+ #define RGB_SPD 7  /* speed decrease */
+ #define RGB_BAT 8  /* show battery gauge */
++/* Light pictures. Far from the numbers above: they are stored in the keymap,
++ * and a later version of this project may add its own after 8. */
++#define RGB_PIC1 72
++#define RGB_PIC2 73
++#define RGB_PIC3 74
++#define RGB_PIC4 75
+ 
+ #endif
+diff --git a/zmk/src/behaviors/behavior_rainy_rgb.c b/zmk/src/behaviors/behavior_rainy_rgb.c
+index bce2989..63a9462 100644
+--- a/zmk/src/behaviors/behavior_rainy_rgb.c
++++ b/zmk/src/behaviors/behavior_rainy_rgb.c
+@@ -60,6 +60,26 @@ static const struct behavior_parameter_value_metadata rgb_values[] = {
+         .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE,
+         .value = RGB_BAT,
+     },
++    {
++        .display_name = "Light Picture 1",
++        .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE,
++        .value = RGB_PIC1,
++    },
++    {
++        .display_name = "Light Picture 2",
++        .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE,
++        .value = RGB_PIC2,
++    },
++    {
++        .display_name = "Light Picture 3",
++        .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE,
++        .value = RGB_PIC3,
++    },
++    {
++        .display_name = "Light Picture 4",
++        .type = BEHAVIOR_PARAMETER_VALUE_TYPE_VALUE,
++        .value = RGB_PIC4,
++    },
+ };
+ 
+ static const struct behavior_parameter_metadata_set rgb_set = {
+@@ -86,6 +106,8 @@ static int on_rgb_pressed(struct zmk_behavior_binding *binding,
+     case RGB_SPI: rrgb_speed_step(+1); break;
+     case RGB_SPD: rrgb_speed_step(-1); break;
+     case RGB_BAT: rrgb_battery_gauge_show(); break;
++    case RGB_PIC1: case RGB_PIC2: case RGB_PIC3: case RGB_PIC4:
++        rrgb_picture_key((uint8_t)(binding->param1 - RGB_PIC1 + 1)); break;
+     default: return -ENOTSUP;
+     }
+     return ZMK_BEHAVIOR_OPAQUE;

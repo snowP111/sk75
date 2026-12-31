@@ -16,6 +16,7 @@ from pathlib import Path
 MAX_DATEI = 440 * 1024          # Grenze aus build.sh: 448-KB-Platz minus Reserve für den Tausch
 RAM = (0x80000, 128 * 1024)     # ram_dlm in rainy75.dts
 RAM_CODE = (0x0, 128 * 1024)    # ram_ilm, nur für Code
+RAM_FREI_MIN = 6 * 1024         # bleibt für die Makros reserviert
 PLATZ_ADRESSE = 0x20010000      # hier liegt die App-Datei (Platz 0) im Adressraum
 KOPF = 0x200
 SEKTOR = 4096
@@ -42,7 +43,15 @@ KONFIG = {
     "CONFIG_ROM_START_OFFSET": "0x200",
     "CONFIG_SETTINGS_NVS_SECTOR_COUNT": "8",
     "CONFIG_SETTINGS_NVS_SECTOR_SIZE_MULT": "1",
+    "CONFIG_HIRTE_LICHT": "y",
+    "CONFIG_RAINY_RGB_WALKER": "n",  # wäre der 17. Effekt, die Liste fasst 16
 }
+# Die Nummern werden gespeichert: nur hinten anhängen.
+EFFEKTE = ["solid", "rainbow", "plasma", "twinkle", "comet", "aurora", "reactive", "ripple", "wave",
+           "rain", "heatmap", "speedcolour", "matrix", "fire", "snake", "quicksand"]
+# Fn-Ebene: Taste 1 bis 4 (Position 16 bis 19) rufen &rgb mit 72 bis 75 auf.
+FN_BILDER = {16: 72, 17: 73, 18: 74, 19: 75}
+BILD_EINTRAG = 262              # sizeof(struct bild), modul/src/bild.h
 # Nur darin darf sich die Testversion unterscheiden (Wert in der Testversion).
 NUR_TEST = {
     "CONFIG_RAINY75_MCUBOOT_MANUAL_CONFIRM": "y",
@@ -111,7 +120,30 @@ def geraetebaum(vorlage, bau):
         for k in edt.nodes
         if "zmk,physical-layout" in k.compats and k.status == "okay"
     ]
-    return teile, formen
+    ebenen = [[(c.controller.labels[0], *c.data.values()) for c in k.props["bindings"].val]
+              for k in edt.nodes if k.parent and "zmk,keymap" in k.parent.compats and "bindings" in k.props]
+    return teile, formen, ebenen
+
+
+def effektnamen(elf_pfad):
+    """Liest rrgb_effects[] (je Eintrag zwei Zeiger: Name, Funktion) aus der gebauten Firmware."""
+    from elftools.elf.elffile import ELFFile
+
+    with open(elf_pfad, "rb") as f:
+        elf = ELFFile(f)
+        teile = [(s["p_vaddr"], s.data()) for s in elf.iter_segments() if s["p_type"] == "PT_LOAD"]
+        tabelle = elf.get_section_by_name(".symtab").get_symbol_by_name("rrgb_effects")[0]["st_value"]
+        anzahl = elf.get_section_by_name(".symtab").get_symbol_by_name("rrgb_effect_count")[0]["st_value"]
+
+    def ab(adresse):
+        for a, d in teile:
+            if a <= adresse < a + len(d):
+                return d[adresse - a:]
+        raise ValueError(f"{adresse:#x} liegt in keinem Abschnitt")
+
+    n = struct.unpack_from("<H", ab(anzahl))[0]
+    zeiger = [struct.unpack_from("<I", ab(tabelle), i * 8)[0] for i in range(n)]
+    return [ab(z).split(b"\0", 1)[0].decode() for z in zeiger]
 
 
 def text_ab(b, adresse):
@@ -192,6 +224,8 @@ def main():
         pruefe(art, "Größe höchstens 440 KB", len(b) <= MAX_DATEI, f"{zahl(len(b))} von {zahl(MAX_DATEI)} Bytes")
         pruefe(art, "Passt ins RAM", 0 < ram <= RAM[1] and ram_code <= RAM_CODE[1], f"{zahl(ram)} von {zahl(RAM[1])} Bytes")
 
+        pruefe(art, "Mindestens 6 KB RAM frei für Makros", RAM[1] - ram >= RAM_FREI_MIN, f"{zahl(RAM[1] - ram)} Bytes frei")
+
         # Der Bootloader von v0.5.1 nimmt genau die Form an, die auch die Veröffentlichung hat.
         gleich = all(z[f] == off[f] for f in ("magie", "laden", "kopf", "schutz", "schalter", "tlv_magie"))
         pruefe(art, "Kopf wie in v0.5.1", gleich and z["kopf"] == KOPF and z["version"] == f"{o.version}+0",
@@ -202,10 +236,14 @@ def main():
 
         falsch = {n: k.get(n, "n") for n, soll in KONFIG.items() if k.get(n, "n") != soll}
         pruefe(art, "Name, USB-Kennung, Funk und Startadresse unverändert", not falsch, falsch or "Womier SK75, 1D50:615E")
-        teile, formen = geraetebaum(o.vorlage, bau)
+        teile, formen, ebenen = geraetebaum(o.vorlage, bau)
         pruefe(art, "Bauform unverändert", formen == [(BAUFORM, TASTEN)] and BAUFORM.encode() + b"\0" in b, ", ".join(f"{n}, {t} Tasten" for n, t in formen))
         pruefe(art, "Speicheraufteilung unverändert", teile == PARTITIONEN,
                ", ".join(f"{n} {a:#x}+{g:#x}" for n, (a, g) in sorted(teile.items(), key=lambda t: t[1])))
+        effekte = effektnamen(bau / "zephyr/zmk.elf")
+        pruefe(art, "Effekte 0 bis 11 wie in v0.5.1, dahinter die vier neuen", effekte == EFFEKTE, ", ".join(effekte[12:]))
+        fn = {p: b[1] for p, b in enumerate(ebenen[1]) if b[0] == "rgb" and b[1] >= 72}
+        pruefe(art, "Fn + 1 bis 4 rufen die Lichtbilder auf", fn == FN_BILDER and len(ebenen[1]) == TASTEN, f"Position {list(fn)}")
         pruefe(art, "Versionsname steht in der Datei", name.encode() + b"\0" in b, name)
 
     alle = konfigs["normal"].keys() | konfigs["test"].keys()
@@ -246,7 +284,8 @@ def main():
         f"Von den genutzten bleibt immer ein Sektor zum Aufräumen leer, gleichzeitig passen also höchstens rund "
         f"{zahl((sektoren - 1) * SEKTOR)} Bytes hinein.",
         f"Wie viel davon auf der Tastatur belegt ist, weiß der Bau nicht. Gerechnete Obergrenze für die Belegung: "
-        f"4 Ebenen × {TASTEN} Tasten × {taste} Bytes = {zahl(4 * TASTEN * taste)}, wenn jede Taste geändert ist.",
+        f"4 Ebenen × {TASTEN} Tasten × {taste} Bytes = {zahl(4 * TASTEN * taste)}, wenn jede Taste geändert ist. "
+        f"Dazu kommen für vier Lichtbilder höchstens {zahl(4 * (2 * 8 + len('hirte/bild1') + BILD_EINTRAG))} Bytes.",
         "",
         "## Vergleich der normalen Version mit v0.5.1",
         "",

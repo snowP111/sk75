@@ -4,7 +4,7 @@
 #   firmware/bauen.sh alles        alle Schritte nacheinander
 #   firmware/bauen.sh holen        Vorlage holen, Tag gegenprüfen, eigene Patches anwenden
 #   firmware/bauen.sh werkzeuge    Python-Pakete, Compiler, Zephyr und Module holen
-#   firmware/bauen.sh testen       Host-Tests der Vorlage
+#   firmware/bauen.sh testen       Host-Tests der Vorlage und des eigenen Moduls
 #   firmware/bauen.sh bauen ART    ART = normal oder test
 #   firmware/bauen.sh pruefen      beide Dateien prüfen, Bericht und Ausgabe anlegen
 #
@@ -90,6 +90,16 @@ schritt_werkzeuge() {
 schritt_testen() {
     cd "$VORLAGE"
     local t
+    # Eigenes Modul. Für den Rückweg zusätzlich der unveränderte Quelltext der Vorlage.
+    rm -rf "$ARBEIT/original"
+    mkdir -p "$ARBEIT/original"
+    git archive "$VORLAGE_COMMIT" zmk/src | tar x -C "$ARBEIT/original"
+    echo ">>> firmware/modul/tests"
+    bash "$HIRTE_MODUL/tests/run_host_tests.sh" "$VORLAGE" "$ARBEIT/original/zmk/src" > "$ARBEIT/test.log" 2>&1 ||
+        { tail -40 "$ARBEIT/test.log"; fehler "Host-Tests des Moduls"; }
+    echo "$(grep -c '^ok$' "$ARBEIT/test.log") Testläufe ok"
+    grep '^  ' "$ARBEIT/test.log" | grep Bytes || true
+
     # Alles, was die Vorlage in ihrem Release-Lauf testet.
     while IFS= read -r t; do
         echo ">>> $t"
