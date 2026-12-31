@@ -13,6 +13,8 @@ export const NAMEN = {
   "rgb.idle_s": { n: "In Ruhe nach", ort: "verhalten", profil: true, stufen: [0, 30, 60, 300, 900, 1800, 3600], wert: minuten },
   "rgb.idle_mode": { n: "In Ruhe", ort: "verhalten", profil: true, wert: (w) => ({ off: "aus", dim: "gedimmt" })[w] ?? w },
   "rgb.val_battery": { n: "Akku: höchstens", ort: "verhalten", profil: true, stufen: [32, 64, 128, 192, 255], wert: (w) => (w === 255 ? "volle Helligkeit" : `Helligkeit ${w}`) },
+  "rgb.usb_off": { n: "Licht aus, wenn der PC schläft oder aus ist", ort: "verhalten", profil: true },
+  "rgb.usb_off_s": { n: "PC schläft: Licht aus nach", ort: "verhalten", profil: true, stufen: [2, 5, 10, 30, 60, 300, 600], wert: minuten },
   "ind.caps_style": { n: "Feststelltaste", ort: "anzeige", profil: true, wert: (w) => ({ key: "Taste leuchtet", tint: "alles getönt", off: "aus" })[w] ?? w },
   "ind.caps_color": { n: "Farbe Feststelltaste", ort: "anzeige", profil: true },
   "ind.fn_highlight": { n: "Fn zeigt belegte Tasten", ort: "anzeige", profil: true },

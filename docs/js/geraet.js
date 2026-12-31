@@ -6,6 +6,7 @@ import { Verhalten, zeige, gleich as gleicheBelegung } from "./belegung.js";
 import { danach, aussperrung } from "./ausweg.js";
 import { gleich as gleicherWert } from "./einstellungen.js";
 import { ANZAHL } from "./tastatur.js";
+import { PLAETZE, BILD_PROTOKOLL, bildZuFeldern, bildAusFeldern, gleichesBild } from "./bilder.js";
 
 export const ZMK = { usbVendorId: 0x1d50, usbProductId: 0x615e };
 export const ORIGINAL = { vendorId: 0x320f, productId: 0x5055 };
@@ -26,7 +27,7 @@ export class Geraet {
     serial?.addEventListener?.("disconnect", (e) => { const p = e.port ?? e.target; if (p === this.konsole?.leitung.port || p === this.studio?.leitung.port) this.#weg(); });
   }
   #leer() {
-    Object.assign(this, { konsole: null, studio: null, info: null, werte: new Map(), unbekannt: 0, gesperrt: true, name: null, seriennummer: null, layout: null, passt: true, verhalten: new Verhalten(), ebenen: null, freieEbenen: 0, ungesichert: null, gelesen: null, licht: { an: false } });
+    Object.assign(this, { konsole: null, studio: null, info: null, werte: new Map(), unbekannt: 0, gesperrt: true, name: null, seriennummer: null, layout: null, passt: true, verhalten: new Verhalten(), ebenen: null, freieEbenen: 0, ungesichert: null, gelesen: null, licht: { an: false }, bilder: null, bildGrund: null });
   }
   get verbunden() { return !!(this.konsole || this.studio); }
   get lesbar() { return !!this.studio && !this.gesperrt && !!this.ebenen && this.passt; }
@@ -67,7 +68,7 @@ export class Geraet {
       }
       if (!this.verbunden) { const g = await this.hid?.getDevices?.().catch(() => []) ?? []; s.original = g.some((d) => d.vendorId === ORIGINAL.vendorId && d.productId === ORIGINAL.productId); }
       s.fehlt = [!this.konsole && "konsole", !this.studio && "studio"].filter(Boolean);
-      if (this.konsole) await this.#leseWerte();
+      if (this.konsole) { await this.#leseWerte(); await this.#leseBilder(); }
       if (this.studio) await this.#leseStudio();
       this.lief = this.verbunden;
     } catch (e) { if (!(e instanceof Getrennt || e instanceof KeineAntwort)) throw e; s.fehler = e.message; }
@@ -144,7 +145,7 @@ export class Geraet {
     }
   }
   wert(k) { return this.werte.get(k)?.wert; }
-  #pulse() { clearTimeout(this.pulsUhr); if (this.pulsMs) this.pulsUhr = setTimeout(() => this.#puls(), this.pulsMs); }
+  #pulse() { clearTimeout(this.pulsUhr); if (this.pulsMs) this.pulsUhr = setTimeout(() => this.#puls(), this.bilder?.wait ? Math.min(1000, this.pulsMs) : this.pulsMs); }
   // Änderungen an der Tastatur selbst (Fn-Tasten) bemerken
   async #puls() {
     if (!this.verbunden) return;
@@ -152,6 +153,7 @@ export class Geraet {
       if (this.konsole && !this.schreibt) {
         const i = await this.konsole.frage(67, 0, {}, { art: "verbindung", puls: true });
         if (i.rev !== this.info?.rev && !this.offen) { this.info = i; await this.#holeWerte(); this.beiWechsel(); }
+        await this.pruefeBilder();
       }
       if (this.studio && this.gesperrt && !this.schreibt) { const z = await this.studio.frage("core", "getLockState", true, { art: "verbindung", puls: true, zeig: (x) => (x ? "entsperrt" : "gesperrt") }); if (z === 1) await this.#sperrwechsel(false); }
     } catch (e) { if (e instanceof KeineAntwort) this.beiMeldung("Tastatur antwortet gerade nicht", "warn"); }
@@ -164,11 +166,45 @@ export class Geraet {
     try {
       if (k.startsWith("rgb.") && ["on", "effect", "hue", "sat", "val", "speed"].includes(k.slice(4))) this.#lichtAus();
       const r = await this.konsole.frage(67, 3, { k, v });
-      await this.#holeWerte([k]); this.info = await this.konsole.frage(67, 0, {}, { art: "verbindung", puls: true });
+      await this.#holeWerte([k]); if (this.bilder) await this.#bildInfo(); this.info = await this.konsole.frage(67, 0, {}, { art: "verbindung", puls: true });
       return gleicherWert(this.wert(k), v) && gleicherWert(r.v, v);
     } finally { this.offen--; }
   }
-  async setzeZurueck(keys) { await this.konsole.frage(67, 4, { k: keys }); this.#lichtAus(); await this.#holeWerte(); this.beiWechsel(); }
+  async setzeZurueck(keys) { await this.konsole.frage(67, 4, { k: keys }); this.#lichtAus(); await this.#holeWerte(); if (this.bilder) await this.#bildInfo(); this.beiWechsel(); }
+
+  // ---------- Lichtbilder (Gruppe 72, erst ab hirte-2) ----------
+  // Ältere Firmware kennt die Gruppe nicht, eine neuere Protokollversion kennt Hirte nicht: Dann bleibt bilder = null
+  async #leseBilder() {
+    let i; const melde = () => this.konsole?.probe?.forEach((e) => this.protokoll.eintrag({ ...e, art: "verbindung" }));
+    try { i = await this.konsole.frage(72, 0, {}, { art: "verbindung", still: true, ms: 1000 }); melde(); }
+    catch (e) { if (e instanceof SmpFehler) melde(); else if (!(e instanceof KeineAntwort)) throw e; this.bildGrund = "kann diese Firmware nicht"; return; }
+    if (i.v !== BILD_PROTOKOLL || i.slots !== PLAETZE || i.keys !== ANZAHL) { this.bildGrund = `Protokoll ${i.v} kennt Hirte nicht, Seite neu laden`; return; }
+    this.bilder = { used: 0, sel: 0, wait: false, err: 0, plaetze: Array(PLAETZE).fill(null) }; this.#nimmInfo(i); await this.#holeBilder();
+  }
+  #nimmInfo({ used, sel, wait, err }) { Object.assign(this.bilder, { used, sel, wait, err: err ?? 0 }); }
+  async #bildInfo(wahl = { art: "verbindung", puls: true }) { const i = await this.konsole.frage(72, 0, {}, wahl); if (this.bilder) this.#nimmInfo(i); }
+  async #holeBilder() { for (let s = 1; s <= PLAETZE; s++) { const da = this.bilder.used >> (s - 1) & 1; if (!da) this.bilder.plaetze[s - 1] = null; else if (!this.bilder.plaetze[s - 1]) this.bilder.plaetze[s - 1] = await this.#liesBild(s); } }
+  async #liesBild(s) { try { return bildAusFeldern(await this.konsole.frage(72, 1, { s })); } catch (e) { if (e instanceof SmpFehler && e.rc === 5) return null; throw e; } }
+  // Auswahl per Fn-Taste und das Ende des Speicherns bemerken
+  async pruefeBilder() {
+    if (!this.bilder || this.offen) return;
+    const vorher = JSON.stringify([this.bilder.used, this.bilder.sel, this.bilder.wait, this.bilder.err]); await this.#bildInfo(); if (!this.bilder) return;
+    await this.#holeBilder(); if (vorher !== JSON.stringify([this.bilder.used, this.bilder.sel, this.bilder.wait, this.bilder.err])) this.beiWechsel();
+  }
+  async #anBildern(tu) {
+    if (!this.konsole || !this.bilder) throw new Getrennt();
+    this.offen = (this.offen || 0) + 1;
+    try { return await tu(); } finally { this.offen--; if (this.bilder?.wait) this.#pulse(); this.beiWechsel(); }
+  }
+  // Schreibt ein Bild und liest es zurück. true heißt: angekommen. Im Speicher ist es erst, wenn bilder.wait false meldet.
+  schreibeBild(s, bild) {
+    return this.#anBildern(async () => { await this.konsole.frage(72, 2, { s, ...bildZuFeldern(bild) }); const da = await this.#liesBild(s); this.bilder.plaetze[s - 1] = da; await this.#bildInfo(); return gleichesBild(da, bild); });
+  }
+  loescheBild(s) {
+    return this.#anBildern(async () => { try { await this.konsole.frage(72, 3, { s }); } catch (e) { if (!(e instanceof SmpFehler && e.rc === 5)) throw e; /* schon leer, etwa nach einer verlorenen Antwort */ } this.bilder.plaetze[s - 1] = null; await this.#bildInfo(); return !(this.bilder.used >> (s - 1) & 1); });
+  }
+  // 0 = Effekt. Stößt auch das Speichern neu an, falls es fehlgeschlagen ist (bild_speicher.c, bild_freigeben)
+  waehleBild(s) { return this.#anBildern(async () => { await this.konsole.frage(72, 4, { s }); await this.#bildInfo(); return this.bilder.sel === s; }); }
 
   // ---------- Einzelne Tasten (Gruppe 65) ----------
   #lichtAus() { this.licht = { an: false }; this.takt?.postMessage(0); }

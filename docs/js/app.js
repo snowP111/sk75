@@ -2,7 +2,7 @@
 import { $, STRG, h, ico, pixel, HIRTE, SCHAF, GATTER, ruhig, kurz, melde, meldung, wennMeldung, zeit, mehrzahl } from "./ui.js";
 import { T, TASTATUR, hidVon } from "./tastatur.js";
 import { effektname } from "./effekte.js";
-import { Z, geraet, wennZeichnen, male, wo, karte, zeig, zuruecknehmen, rueck, speichere, lichtwerte, beiGeschrieben, scanne, offen, wechsle, mehrzahlTasten } from "./zustand.js";
+import { Z, geraet, wennZeichnen, male, wo, karte, zeig, zuruecknehmen, rueck, speichere, lichtwerte, beiGeschrieben, scanne, offen, wechsle, mehrzahlTasten, bildLeuchtet } from "./zustand.js";
 import { SEITEN, S, baue, wennGehe, maleAnschluss, maleTasten, maleLichtseite, maleMakros, maleProfile, starteTest, waehleEffekt, frageOffen } from "./seiten.js";
 import { maleLicht, druck, zieht } from "./brett.js";
 import { maleLog, protoHoehe } from "./protokollansicht.js";
@@ -19,7 +19,7 @@ function maleWeide() {
   const l = n ? [n < 12 && h("span", { class: "pixel" }, String(n)), h("span", {}, "wartet", h("small", {}, !v ? "bis die Tastatur da ist" : !frei ? "bis Fn + Esc gedrückt ist" : n === 1 ? "Tastenänderung" : "Tastenänderungen"))] : [h("span", {}, "nichts wartet", h("small", {}, "Tastenänderungen sammeln sich hier"))];
   const bestaetigt = Z.abbruch?.liste.filter((x) => x.ok).length ?? 0;
   const tasten = schreibt ? ["a-tasten", "tasten", `${Z.bestaetigt} bestätigt`, "wird geschrieben"] : Z.abbruch ? ["a-fehler", "warn", `${bestaetigt} bestätigt, nicht dauerhaft`, "Schreiben abgebrochen"] : unfest ? ["a-verbindung", "warn", "Tasten gelten bis zum Neustart", "noch nicht dauerhaft"] : ["a-tasten", "tasten", !v ? "Tasten unbekannt" : frei ? "Tasten gelten" : "Tasten nicht lesbar", !v ? "keine Verbindung" : frei ? (Z.gesichert ? "gespeichert " + Z.gesichert : "gelesen " + zeit(geraet.gelesen)) : geraet.studio ? "erst nach Fn + Esc" : "Anschluss fehlt"];
-  const L = lichtwerte(), licht = !geraet.konsole ? ["Licht unbekannt", v ? "Anschluss fehlt" : "keine Verbindung"] : Z.will.size ? ["Licht wird gesetzt", "gleich gilt es"] : [`Licht gilt: ${geraet.licht.an ? mehrzahlTasten(Object.keys(Z.einzel.farben).length) + " einzeln" : L.on ? effektname(L.effect) : "aus"}`, geraet.licht.an ? "nur solange Hirte offen ist" : "wirkt sofort"];
+  const L = lichtwerte(), bild = bildLeuchtet(), sichert = geraet.bilder?.wait && (geraet.bilder.err ? "ein Bild ist nicht gespeichert" : "speichert noch, Kabel stecken lassen"), licht = !geraet.konsole ? ["Licht unbekannt", v ? "Anschluss fehlt" : "keine Verbindung"] : Z.will.size ? ["Licht wird gesetzt", "gleich gilt es"] : [`Licht gilt: ${geraet.licht.an ? mehrzahlTasten(Object.keys(Z.einzel.farben).length) + " einzeln" : bild ? `Lichtbild ${bild}` : L.on ? effektname(L.effect) : "aus"}`, sichert ? sichert : geraet.licht.an ? (geraet.bilder ? "liegt noch auf keinem Platz" : "nur solange Hirte offen ist") : bild ? "leuchtet auch ohne Hirte" : "wirkt sofort"];
   $("#weide").replaceChildren(h("div", { class: "links" }, h("div", { class: "text" }, l.filter(Boolean)), schafe), h("div", { class: "gatter", title: zu ? "Gatter zu" : "Gatter offen" }, pixel(GATTER[zu ? "zu" : "auf"]), pixel(HIRTE[figur])),
     h("div", { class: "rechts" }, [tasten, ["a-licht", "licht", ...licht]].map(([c, i, a, b]) => h("div", { class: "text" }, h("span", { class: c }, ico(i)), h("span", {}, a, h("small", {}, b))))));
 }

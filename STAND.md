@@ -7,19 +7,19 @@
 - `docs/flashen.html` sieht seit 31.12.2026 aus wie Hirte: zwei Wege („Zum ersten Mal“, „Neue Version aufspielen“) als Schritte, Rückweg und Notfall zum Aufklappen.
 - Makros sind nur ein Hinweis, die Firmware kann keine.
 - `firmware/` baut auf GitHub (Workflow „Firmware bauen“) unsere erste eigene Version **hirte-2** auf Basis von v0.5.1: vier Lichtbilder auf Fn + 1 bis 4, Effekte Matrix, Fire, Snake und Quicksand, Licht aus bei schlafendem PC. Alle Tests am Rechner grün, **an der Tastatur noch nichts geprüft und nichts aufgespielt**.
-- Hirte kann die Lichtbilder noch nicht anlegen. Die Schnittstelle (Gruppe 72) steht in `firmware/PROTOKOLL.md`.
-- **Alte Hirte-Profile überschreiben Fn + 1 bis 4** (geprüft mit `docs/js/profile.js`): Sie enthalten dort „Transparent“, beim Laden schreibt Hirte das zurück. Profile ohne Tasten sind nicht betroffen.
+- **Hirte bedient hirte-2** (Branch `feature/lichtbilder`): vier Lichtbilder im Licht-Feld (ansehen, zeigen, ablegen, ersetzen, löschen), „Gespeichert“ erst bei `wait` = false, die vier neuen Effekte mit bewegter Vorschau, „Licht aus, wenn der PC schläft oder aus ist“. Nur mit der nachgebauten Tastatur geprüft.
+- Mit v0.5.1 (oder unbekannter Version der Gruppe 72) bleibt alles davon ausgeblendet, einzelne Tasten leuchten wie bisher nur live und kommen beim Verbinden wieder. Mit Lichtbildern entfällt beides.
+- Alte Profile und Sicherungen lassen Fn + 1 bis 4 stehen, wenn sie dort „Transparent“ haben und auf der Tastatur die Bildtasten liegen. Hirte sagt es vor dem Schreiben. Neue Profile tragen `kenntBildtasten`, `lichtbilder` und `gewaehltesBild`, „Alles als Datei“ dazu die vier Bilder der Tastatur. Die Dateiversion bleibt 1.
 - Frei in hirte-2: 103.036 Bytes in der App-Datei, 10.756 Bytes RAM (Engpass), 24.576 Bytes reservierter, ungenutzter Einstellungsspeicher.
 - Lichtvorlagen stehen fest oben im Licht-Feld (Effekte und einzelne Tasten zusammen), mit „gilt“/„geändert“, Aktualisieren, Umbenennen, Löschen.
-- Galten zuletzt einzelne Tasten, stellt Hirte sie beim nächsten Verbinden wieder her.
+- Galten zuletzt einzelne Tasten, stellt Hirte sie beim nächsten Verbinden wieder her (nur ohne Lichtbilder).
 
 ## Aufgaben
 - [ ] Hirte an der echten Tastatur prüfen, Liste im PR (Lucas) ➕ 2026-12-30
 - [ ] Wischen mit zwei Fingern ausprobieren (Lucas) ➕ 2026-12-30
-- [ ] Testversion hirte-2 nach `firmware/ANLEITUNG.md` ausprobieren samt „Neue Funktionen prüfen“, dann per Neustart zurück (Lucas) ➕ 2026-12-31
-- [ ] Hirte: Lichtbilder anlegen, wählen und löschen (Gruppe 72), „fertig“ erst bei `wait` = false ➕ 2026-12-31
-- [ ] Hirte: beim Laden alter Profile Fn + 1 bis 4 schützen, neue Effekte benennen und in `rgb.cycle` aufnehmen ➕ 2026-12-31
-- [ ] Kurzfassung auf `docs/flashen.html` mit `firmware/ANLEITUNG.md` abgleichen (neue Funktionen, Rückweg) ➕ 2026-12-31
+- [ ] Testversion hirte-2 nach `firmware/ANLEITUNG.md` ausprobieren samt „Neue Funktionen prüfen“, dann per Neustart zurück (Lucas, 01.01.2027) ➕ 2026-12-31
+- [ ] Mit hirte-2 in Hirte: Bild ablegen, „Gespeichert“ abwarten, Fn-Taste, Neustart, ein altes Profil laden (Lucas) ➕ 2026-12-31
+- [ ] In `firmware/ANLEITUNG.md` den Satz „erst mit der nächsten Hirte-Version“ streichen ➕ 2026-12-31
 - [ ] Danach in eigener Firmware: Makro-Plätze (mindestens 6 KB RAM sind dafür frei) ➕ 2026-12-30
 - [ ] An der echten Tastatur: Vorlagen anwenden, neu öffnen, Effekt per Fn wählen und neu öffnen (Lucas) ➕ 2026-12-31
 - [ ] Neue Flashen-Seite am Rechner und iPhone durchklicken, Texte des zweiten Wegs gegen den WebFlasher prüfen (Lucas) ➕ 2026-12-31
@@ -27,7 +27,7 @@
 ## Entscheidungen
 - 2026-12-22: Kein eigener Flasher und keine Firmware-Dateien im Repo; geflasht wird im WebFlasher des Firmware-Projekts. Gebaute Dateien gibt es nur als Artefakt des GitHub-Laufs.
 - 2026-12-30: Gestaltung „Nachtweide“, Regeln in `DESIGN.md`.
-- 2026-12-30: `docs/js/erlaubt.js` prüft die fertigen Bytes direkt vor dem Senden. Erlaubt sind nur Gruppe 65, Gruppe 67 und ausgewählte Studio-Befehle. Gruppe 64, Firmware-Upload und Zurücksetzen nie.
+- 2026-12-30: `docs/js/erlaubt.js` prüft die fertigen Bytes direkt vor dem Senden. Erlaubt sind nur Gruppe 65, Gruppe 67, seit 31.12.2026 Gruppe 72 (Platz, Länge und Tasten geprüft) und ausgewählte Studio-Befehle. Gruppe 64, Firmware-Upload und Zurücksetzen nie.
 - 2026-12-30: USB 1D50:615E teilen sich viele ZMK-Tastaturen. Darum zählt die Antwort: vor Fn + Esc der Name „Womier SK75“, danach die Bauform „Womier SK75 ISO DE“ mit 82 Tasten. Sonst schreibt Hirte nichts.
 - 2026-12-30: Tasten werden geschrieben, zurückgelesen und am Ende zusammen gespeichert (`save_changes`). Unter 12 Änderungen einzeln, sonst in Zwölfergruppen, weil `get_keymap` immer alles liefert.
 - 2026-12-30: Nach einem Abbruch gelten bestätigte Tasten bis zum Neustart. Beim Neuverbinden fragt Hirte: fertig speichern oder verwerfen.
@@ -45,3 +45,7 @@
 - 2026-12-31: Lichtbilder haben die eigene Gruppe 72 mit Protokollversion. Ein Bild passt in ein Paket, halbe Bilder gibt es nicht. Gespeichert wird 5 s nach der letzten Änderung.
 - 2026-12-31: Vorrang beim Licht: PC schläft (alles aus) > Live-Licht > Lichtbild > Effekt. Ein gewähltes Bild gewinnt beim Start auch gegen `rgb.boot_effect`.
 - 2026-12-31: Kabel gezogen und PC schläft sehen für die Tastatur gleich aus. Darum geht das Licht auch dann nach 10 s aus, außer Bluetooth oder Funkstick sind aktiv.
+- 2026-12-31: Abgelegt wird, was gerade eingefärbt ist, oder eine Vorlage mit einzelnen Tasten. Leuchtet genau das schon live, wählt Hirte das neue Bild und beendet das Live-Licht, damit es ohne Hirte weiterleuchtet. Aus einer Vorlage wird nur abgelegt.
+- 2026-12-31: Jede Einstellung von Effekt, Farbton, Sättigung oder Tempo schaltet das Lichtbild ab, auch mit gleichem Wert. Beim Profilwechsel gilt darum: Bilder, dann Werte, dann Wahl.
+- 2026-12-31: Bringt ein Profil andere Bilder mit und liegen die jetzigen sonst nirgends (Profil, Vorlage), fragt Hirte vor dem Ersetzen.
+- 2026-12-31: Die Vorschau der neuen Effekte rechnet wie `firmware/modul/src/effekte.c`. Prüfsummen in `tests/lichtbilder.test.mjs` halten das fest.

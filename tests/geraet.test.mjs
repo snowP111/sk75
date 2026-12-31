@@ -44,13 +44,13 @@ test("Studio: Rahmen mit Schutzzeichen, Müll davor", () => {
 });
 
 test("Nur erlaubte Gruppen und Befehle: SMP, alle übrigen werden abgewiesen", () => {
-  let ja = 0;
+  let ja = 0; const BILD = { 1: { s: 1 }, 2: { s: 1, rest: new Uint8Array(3), set: new Uint8Array(11), px: new Uint8Array(246) }, 3: { s: 4 }, 4: { s: 0 } };
   for (let g = 0; g < 300; g++) for (let id = 0; id < 12; id++) for (const op of [0, 1, 2, 3]) {
-    const p = paket(op, g, 1, id, {}), soll = SMP_ERLAUBT[g]?.[id] === op;
+    const p = paket(op, g, 1, id, g === 72 ? BILD[id] ?? {} : {}), soll = SMP_ERLAUBT[g]?.[id] === op;
     if (soll) { pruefeSmp(p); ja++; } else assert.throws(() => pruefeSmp(p), NichtErlaubt, `${g}/${id}/${op}`);
   }
-  assert.equal(ja, 9);
-  assert.deepEqual(Object.keys(SMP_ERLAUBT), ["65", "67"]);
+  assert.equal(ja, 14);
+  assert.deepEqual(Object.keys(SMP_ERLAUBT), ["65", "67", "72"]);
   assert.throws(() => pruefeSmp(paket(0, 64, 1, 0, {}))); assert.throws(() => pruefeSmp(paket(2, 1, 1, 1, {})), "Firmware hochladen");
   const lang = paket(0, 67, 1, 0, {}); assert.throws(() => pruefeSmp(Uint8Array.from([...lang, 1, 2])));
 });

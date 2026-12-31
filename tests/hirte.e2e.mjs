@@ -1,8 +1,9 @@
-// Bedientest der App gegen die nachgebaute Tastatur. Start: PW=<Ordner> node tests/hirte.e2e.mjs [Bilderordner]
+// Bedientest der App gegen die nachgebaute Tastatur mit v0.5.1. Start: PW=<Ordner> node tests/hirte.e2e.mjs [Bilderordner]
+// Schneller in Teilen nebeneinander: TEIL=1/3, TEIL=2/3 und TEIL=3/3 davor.
 import { writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { kontext, seite, pruefe, schluss } from "./browser.mjs";
+import { kontext, seite, pruefe, schluss, dran } from "./browser.mjs";
 
 const bilder = process.argv[2]; if (bilder) mkdirSync(bilder, { recursive: true });
 const bild = (p, n) => (bilder ? p.screenshot({ path: join(bilder, n + ".png") }) : null);
@@ -22,7 +23,7 @@ const nachbau = { freigegeben: true, gesperrt: false };
 const verbunden = async (c, o = {}, x = {}) => { const p = await seite(c, { nachbau: { ...nachbau, ...o }, ...x }); pruefe("verbindet sich selbst, wenn schon freigegeben", await kapsel(p, o.gesperrt ? "Scan" : "Scan")); return p; };
 const ende = async (p, n) => { pruefe(`${n}: keine Fehler in der Konsole`, !p.fehler.length, p.fehler.join(" | ")); pruefe(`${n}: nichts Verbotenes gesendet`, await p.evaluate(() => !globalThis.__sk75 || __sk75.verboten.length === 0), JSON.stringify(await p.evaluate(() => globalThis.__sk75?.verboten))); };
 
-{ // ---------- Verbinden, Fn + Esc, Tasten, Suche ----------
+if (dran()) { // ---------- Verbinden, Fn + Esc, Tasten, Suche ----------
   const c = await kontext(), p = await seite(c, { nachbau: { gesperrt: true } });
   pruefe("Start: nicht verbunden, nichts erfunden", /nicht verbunden/.test(await text(p, "#kapsel")) && /Noch kein Paket/.test(await text(p, "#pl"))); await bild(p, "start");
   await haupt(p, "anschluss"); pruefe("Scan findet beide Anschlüsse", await bis(p, () => /Studio · RPC[\s\S]*Konsole · SMP|Konsole · SMP[\s\S]*Studio · RPC/.test(document.querySelector("#scan").innerText)));
@@ -43,7 +44,7 @@ const ende = async (p, n) => { pruefe(`${n}: keine Fehler in der Konsole`, !p.fe
   await p.click("#gross"); await bis(p, () => document.querySelector("#proto").classList.contains("gross")); await p.fill("#filter input", "set_layer_binding"); await p.locator("#pl .pz:not(.kopfz)").first().click(); pruefe("Aufschlüsselung mit echten Bytes", /AB/.test(await text(p, "#detail .hex"))); await bild(p, "protokoll"); await p.click("#gross");
   await ende(p, "Tasten"); await c.close();
 }
-{ // ---------- Licht ----------
+if (dran()) { // ---------- Licht ----------
   const c = await kontext(), p = await verbunden(c); await zu(p, "licht");
   await p.click('[data-f="wave"]'); pruefe("Effekt gilt sofort", await bis(p, () => __sk75.werte.get("rgb.effect").w === "wave")); await bis(p, () => !document.querySelector("#weide").innerText.includes("wird gesetzt")); await p.waitForTimeout(500); await bild(p, "licht");
   const vorher = await p.evaluate(() => __sk75.smp.length), t0 = Date.now(), r = await p.locator('[data-f="rgb.hue"]').boundingBox(); await p.mouse.move(r.x + 10, r.y + 20); await p.mouse.down(); for (let i = 0; i < 40; i++) { await p.mouse.move(r.x + 10 + i * 3, r.y + 20); await p.waitForTimeout(8); } await p.mouse.up();
@@ -56,7 +57,7 @@ const ende = async (p, n) => { pruefe(`${n}: keine Fehler in der Konsole`, !p.fe
   await p.evaluate(() => dispatchEvent(new Event("pagehide"))); pruefe("beim Schließen clear", await bis(p, () => __sk75.smp.at(-1).gruppe === 65 && __sk75.smp.at(-1).id === 2 || __sk75.host === null));
   await ende(p, "Licht"); await c.close();
 }
-{ // ---------- Lichtvorlagen ----------
+if (dran()) { // ---------- Lichtvorlagen ----------
   const lang = "Sehr langer Name für die Vorlage zum späten Zocken mit WASD und Pfeilen";
   const viele = Array.from({ length: 30 }, (_, i) => ({ id: "v" + i, name: i === 7 ? lang : `Vorlage ${i + 1}`, ...(i % 2 ? { einstellungen: null, einzeln: { rest: null, farben: { 0: "#5fd0c8" } } } : { einstellungen: { "rgb.effect": "rainbow", "rgb.hue": i }, einzeln: null }) }));
   // Die Liste steht fest oben im Feld, ganz sichtbar, und lässt den Einstellungen Platz
@@ -118,7 +119,7 @@ const ende = async (p, n) => { pruefe(`${n}: keine Fehler in der Konsole`, !p.fe
   await o.evaluate(() => __sk75.ziehAb()); await o.waitForTimeout(300); await o.evaluate(() => __sk75.steckAn()); pruefe("ohne Speicher: nach dem Anstecken wieder da", await bis(o, () => __sk75.host !== null && __sk75.farben.filter((f) => f.join() === "95,208,200").length === 4, null, 8000));
   await ende(o, "ohne Speicher"); await c2.close();
 }
-{ // ---------- Abbruch und Rückkehr ----------
+if (dran()) { // ---------- Abbruch und Rückkehr ----------
   for (const weg of ["Fertig speichern", "Verwerfen"]) {
     const c = await kontext(), p = await verbunden(c); await zu(p, "tasten"); for (const i of [1, 2, 3, 4]) await taste(p, "tasten", i, { modifiers: i > 1 ? ["Shift"] : [] }); await p.click('[data-f="wKey Press458756.0"]'); await p.evaluate(() => { __sk75.stoerung.abziehenNach = 2; }); await haupt(p, "tasten");
     pruefe("Abbruch sagt was fehlt", await bis(p, () => /Schreiben abgebrochen/.test(document.querySelector(".seite:nth-child(2) .panel").innerText) && /bestätigt[\s\S]*bestätigt[\s\S]*abgebrochen[\s\S]*wartet/.test(document.querySelector(".seite:nth-child(2) .panel").innerText))); await p.waitForTimeout(500); if (weg[0] === "F") await bild(p, "abbruch");
@@ -129,7 +130,7 @@ const ende = async (p, n) => { pruefe(`${n}: keine Fehler in der Konsole`, !p.fe
     await ende(p, "Abbruch " + weg); await c.close();
   }
 }
-{ // ---------- Profile, Dateien, XSS ----------
+if (dran()) { // ---------- Profile, Dateien, XSS ----------
   const c = await kontext(), p = await verbunden(c), boese = '<img src=x onerror="window.xss=1"><script>window.xss=1</script>'; await zu(p, "profile");
   await haupt(p, "profile"); await p.fill("#frage input", "Alltag"); await p.keyboard.press("Enter"); pruefe("Profil angelegt und aktiv", await bis(p, () => /Aktiv: Alltag/.test(document.body.innerText)));
   await zu(p, "tasten"); await taste(p, "tasten", 44); await p.click('[data-f="wKey Press458793.0"]'); await haupt(p, "tasten"); await kapsel(p, "gespeichert"); await zu(p, "licht"); await p.click('[data-f="rain"]'); await bis(p, () => __sk75.werte.get("rgb.effect").w === "rain"); await zu(p, "profile"); pruefe("Profil als geändert erkennbar", await bis(p, () => /geändert/.test(document.querySelector(".seite:nth-child(5) .kopf").innerText)));
@@ -145,7 +146,7 @@ const ende = async (p, n) => { pruefe(`${n}: keine Fehler in der Konsole`, !p.fe
   pruefe("kein fremder Code gelaufen", await p.evaluate(() => !window.xss));
   await p.reload(); await kapsel(p, "Scan"); await zu(p, "profile"); pruefe("Profile überleben das Neuladen", await p.locator(".liste li").count() === 3); await ende(p, "Profile"); await c.close();
 }
-{ // ---------- Aussperren verhindern ----------
+if (dran()) { // ---------- Aussperren verhindern ----------
   const c = await kontext(), p = await verbunden(c), sagt = (r) => bis(p, (r) => new RegExp(r, "s").test(document.querySelector("#frage[open]")?.innerText ?? ""), r), zahl = () => p.evaluate(() => __sk75.rpc.filter((x) => x.feld === 2 || x.feld === 4).length + __sk75.smp.filter((x) => x.id === 3 && x.gruppe === 67).length);
   await p.evaluate(() => { __sk75.rpc.length = 0; __sk75.smp.length = 0; }); await zu(p, "tasten"); await taste(p, "tasten", 78); await p.click('[data-f="wKey Press458980.0"]'); await haupt(p, "tasten"); pruefe("Fn entfernt: gesperrt, Taste genannt", await sagt("Nicht gespeichert.*Es fehlt: Fn · Ebene 1")); pruefe("nichts geschrieben, Änderung wartet weiter", await zahl() === 0 && await wartet(p) === 1); await p.waitForTimeout(400); await bild(p, "aussperren"); await p.keyboard.press("Escape"); await p.keyboard.press("Control+z");
   await p.click(an("tasten") + "[data-f=mehr]"); await p.waitForTimeout(300); await bild(p, "aufdruck-menue"); await p.click('#menue button:has-text("Aufdruck")'); pruefe("Aufdruck: sagt, warum AltGr", await kapsel(p, "AltGr statt Strg")); await p.waitForTimeout(400); await bild(p, "aufdruck"); await haupt(p, "tasten"); pruefe("Fn umgezogen ist erlaubt, rechts AltGr", await kapsel(p, "2 Tasten gespeichert") && (await gilt(p, 0, 77)).join() === "Momentary Layer,1,0" && (await gilt(p, 0, 78))[1] === 0x700e6);
@@ -155,13 +156,13 @@ const ende = async (p, n) => { pruefe(`${n}: keine Fehler in der Konsole`, !p.fe
   await p.waitForTimeout(300); await p.click('.liste li:nth-child(1) button:last-child'); pruefe("Profil ohne Fn + Esc: gesperrt", await sagt("Nicht gewechselt.*Fremd")); pruefe("Profil: nichts geschrieben, das alte bleibt aktiv", await zahl() === 0 && /Aktiv: Alltag/.test(await text(p))); await bild(p, "profil-gesperrt");
   await ende(p, "Aussperren"); await c.close();
 }
-{ // ---------- Zwei Tabs, Original-Firmware, fremder Browser ----------
+if (dran()) { // ---------- Zwei Tabs, Original-Firmware, fremder Browser ----------
   const c = await kontext(), a = await verbunden(c), b = await seite(c, { nachbau }); pruefe("zweiter Tab: verständliche Meldung", await bis(b, () => /schon in einem anderen Tab/.test(document.querySelector("#scan").innerText))); await bild(b, "zwei-tabs"); await b.click("[data-f=holen]"); pruefe("Tastatur wechselt den Tab", await kapsel(b, "Scan", 9000) && await bis(a, () => /anderer Tab hat/i.test(document.querySelector("#scan").innerText))); await ende(a, "Tab 1"); await ende(b, "Tab 2"); await c.close();
   const c2 = await kontext(), o = await seite(c2, { nachbau: { ohne: true, original: true } }); await haupt(o, "anschluss"); pruefe("Original-Firmware erkannt", await bis(o, () => /noch mit der Original-Firmware/.test(document.querySelector("#scan").innerText))); await ende(o, "Original"); await c2.close();
   const c3 = await kontext(), k = await seite(c3, { vorher: () => { delete Navigator.prototype.serial; delete Navigator.prototype.hid; } }); pruefe("Browser ohne Web Serial: sagt was zu tun ist", /Chrome oder Edge/.test(await text(k, "#scan"))); await c3.close();
   const c4 = await kontext({ breite: 390, hoehe: 800 }), i = await seite(c4, {}); pruefe("iPhone: ein Satz", /auf dem iPhone geht es nicht/.test(await text(i)) && !(await i.isVisible("#leiste"))); await c4.close();
 }
-{ // ---------- Größen, Ziele, Wischen, alte Profile ----------
+if (dran()) { // ---------- Größen, Ziele, Wischen, alte Profile ----------
   for (const [breite, hoehe] of [[1440, 900], [1280, 720], [1920, 1080]]) {
     const c = await kontext({ breite, hoehe }), p = await verbunden(c); await zu(p, "licht"); await p.waitForTimeout(150);
     const m = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), l = r("#leiste"), pl = r("#pl"), g = r(".seite:nth-child(3) .gehaeuse"); return { frei: l.top >= pl.bottom - 1, quer: document.documentElement.scrollWidth <= innerWidth, hoch: document.documentElement.scrollHeight <= innerHeight, anteil: g.width / innerWidth, zeile: (pl.height / document.querySelector("#pl .pz").getBoundingClientRect().height) }; });
