@@ -1,0 +1,26 @@
+SK75 – Bau der Tastatur-Firmware
+
+Dieser Ordner enthält Bauskripte und Anleitungen, keinen fremden Quelltext und
+keine Firmware-Dateien. LICENSE (Apache License 2.0) ist die Lizenz der Vorlage
+und gilt auch für die Dateien in diesem Ordner.
+
+Die gebaute Firmware ist ein abgeleitetes Werk von:
+
+  rainy75-sk75-zmk, https://github.com/jfiedelak/rainy75-sk75-zmk (Tag v0.5.1),
+  Fork von https://github.com/scholzri/rainy75-zmk
+  „Wobkey Rainy 75 Pro — ZMK firmware & reverse engineering“
+  Copyright 2025-2026 scholzri, Apache License 2.0
+
+Der Bau holt außerdem unter anderem:
+
+  ZMK Firmware   MIT          https://github.com/zmkfirmware/zmk
+  Zephyr RTOS    Apache-2.0   https://github.com/zephyrproject-rtos/zephyr
+  MCUboot        Apache-2.0   https://github.com/mcu-tools/mcuboot
+  hal_telink     Apache-2.0   https://github.com/telink-semi/hal_telink
+
+Alle Quellen mit vollem Commit stehen in quelle.env und west-fest.yml.
+Die geschlossene Bluetooth-Bibliothek von Telink (Schalter --blob) wird nicht
+geholt und nicht eingebaut.
+
+Unabhängiges, inoffizielles Projekt. Keine Verbindung zu Womier, Wobkey, Telink
+oder Evision.

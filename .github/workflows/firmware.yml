@@ -1,0 +1,52 @@
+# Baut die Tastatur-Firmware aus der festgeschriebenen Vorlage (firmware/quelle.env).
+# Ergebnis ist nur ein Artefakt des Laufs: keine Veröffentlichung, kein Schreibrecht.
+name: Firmware bauen
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Vorlage holen, Tag gegenprüfen, Patches anwenden
+        run: firmware/bauen.sh holen
+
+      - name: Compiler, Zephyr und Module holen
+        run: firmware/bauen.sh werkzeuge
+
+      - name: Host-Tests der Vorlage
+        run: firmware/bauen.sh testen
+
+      - name: Normale Version bauen
+        run: firmware/bauen.sh bauen normal
+
+      - name: Testversion bauen (--test-image)
+        run: firmware/bauen.sh bauen test
+
+      - name: Prüfen und mit v0.5.1 vergleichen
+        run: firmware/bauen.sh pruefen
+
+      # Läuft nur, wenn alles grün ist: Eine Datei mit roter Prüfung wird nicht angeboten.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hirte-firmware
+          path: ${{ runner.temp }}/hirte-firmware/ausgabe/
+          if-no-files-found: error
+          retention-days: 90
