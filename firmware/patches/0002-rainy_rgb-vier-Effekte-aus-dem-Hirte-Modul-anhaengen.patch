@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: hirte build <build@localhost>
+Date: Thu, 31 Dec 2026 12:07:43 +0100
+Subject: [PATCH 2/5] rainy_rgb: vier Effekte aus dem Hirte-Modul anhaengen
+
+---
+ zmk/src/rainy_rgb/effects.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/zmk/src/rainy_rgb/effects.c b/zmk/src/rainy_rgb/effects.c
+index 091c5c4..a4cb936 100644
+--- a/zmk/src/rainy_rgb/effects.c
++++ b/zmk/src/rainy_rgb/effects.c
+@@ -1,6 +1,9 @@
+ #include <stddef.h>
+ #include <stdint.h>
+ #include "effects.h"
++#ifdef CONFIG_HIRTE_LICHT
++#include <hirte/licht.h>
++#endif
+ 
+ static uint8_t hash8(uint32_t x) {            /* cheap deterministic noise */
+     x = (x ^ 61u) ^ (x >> 16);
+@@ -222,6 +225,13 @@ const struct rrgb_effect rrgb_effects[] = {
+     { "rain",       fx_rain },
+     { "heatmap",    fx_heatmap },
+     { "speedcolour", fx_speed_colour },
++#ifdef CONFIG_HIRTE_LICHT
++    /* Nur hinten anhaengen: gespeichert wird die Nummer (12..15). */
++    { "matrix",     hirte_fx_matrix },
++    { "fire",       hirte_fx_fire },
++    { "snake",      hirte_fx_snake },
++    { "quicksand",  hirte_fx_quicksand },
++#endif
+ #ifdef CONFIG_RAINY_RGB_WALKER
+     { "walker",     fx_walker },   /* diagnostic; opt-in via CONFIG_RAINY_RGB_WALKER */
+ #endif

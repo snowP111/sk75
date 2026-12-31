@@ -6,17 +6,21 @@
 - Lucas hat Hirte am 31.12.2026 an der echten Tastatur getestet, das meiste funktioniert. Die automatischen Tests laufen mit der nachgebauten Tastatur (`tests/nachbau.js`).
 - `docs/flashen.html` sieht seit 31.12.2026 aus wie Hirte: zwei Wege („Zum ersten Mal“, „Neue Version aufspielen“) als Schritte, Rückweg und Notfall zum Aufklappen.
 - Makros sind nur ein Hinweis, die Firmware kann keine.
-- `firmware/` baut auf GitHub (Workflow „Firmware bauen“) die Version v0.5.1 ohne eigene Änderung, als `hirte-1-zmk-v0.5.1-normal.bin` und `-test.bin`. Probebau auf dem Mac: gleicher Programmcode wie die Veröffentlichung, nur Namen und Prüfsumme anders. Der erste GitHub-Lauf (31.12.2026, Commit 5df64d3) ist grün, aufgespielt ist noch nichts.
-- Frei in der Firmware: 109.464 Bytes in der App-Datei, 12.040 Bytes RAM (Engpass), 24.576 Bytes reservierter, ungenutzter Einstellungsspeicher.
+- `firmware/` baut auf GitHub (Workflow „Firmware bauen“) unsere erste eigene Version **hirte-2** auf Basis von v0.5.1: vier Lichtbilder auf Fn + 1 bis 4, Effekte Matrix, Fire, Snake und Quicksand, Licht aus bei schlafendem PC. Alle Tests am Rechner grün, **an der Tastatur noch nichts geprüft und nichts aufgespielt**.
+- Hirte kann die Lichtbilder noch nicht anlegen. Die Schnittstelle (Gruppe 72) steht in `firmware/PROTOKOLL.md`.
+- **Alte Hirte-Profile überschreiben Fn + 1 bis 4** (geprüft mit `docs/js/profile.js`): Sie enthalten dort „Transparent“, beim Laden schreibt Hirte das zurück. Profile ohne Tasten sind nicht betroffen.
+- Frei in hirte-2: 103.036 Bytes in der App-Datei, 10.756 Bytes RAM (Engpass), 24.576 Bytes reservierter, ungenutzter Einstellungsspeicher.
 - Lichtvorlagen stehen fest oben im Licht-Feld (Effekte und einzelne Tasten zusammen), mit „gilt“/„geändert“, Aktualisieren, Umbenennen, Löschen.
 - Galten zuletzt einzelne Tasten, stellt Hirte sie beim nächsten Verbinden wieder her.
 
 ## Aufgaben
 - [ ] Hirte an der echten Tastatur prüfen, Liste im PR (Lucas) ➕ 2026-12-30
 - [ ] Wischen mit zwei Fingern ausprobieren (Lucas) ➕ 2026-12-30
-- [ ] Bericht des GitHub-Laufs „Firmware bauen“ ansehen: Vergleich ohne ungeklärte Stelle (Lucas) ➕ 2026-12-31
-- [ ] Testversion nach `firmware/ANLEITUNG.md` ausprobieren, dann per Neustart zurück (Lucas) ➕ 2026-12-31
-- [ ] Danach in eigener Firmware: Makro-Plätze, gespeichertes Licht je Taste, neue Effekte ➕ 2026-12-30
+- [ ] Testversion hirte-2 nach `firmware/ANLEITUNG.md` ausprobieren samt „Neue Funktionen prüfen“, dann per Neustart zurück (Lucas) ➕ 2026-12-31
+- [ ] Hirte: Lichtbilder anlegen, wählen und löschen (Gruppe 72), „fertig“ erst bei `wait` = false ➕ 2026-12-31
+- [ ] Hirte: beim Laden alter Profile Fn + 1 bis 4 schützen, neue Effekte benennen und in `rgb.cycle` aufnehmen ➕ 2026-12-31
+- [ ] Kurzfassung auf `docs/flashen.html` mit `firmware/ANLEITUNG.md` abgleichen (neue Funktionen, Rückweg) ➕ 2026-12-31
+- [ ] Danach in eigener Firmware: Makro-Plätze (mindestens 6 KB RAM sind dafür frei) ➕ 2026-12-30
 - [ ] An der echten Tastatur: Vorlagen anwenden, neu öffnen, Effekt per Fn wählen und neu öffnen (Lucas) ➕ 2026-12-31
 - [ ] Neue Flashen-Seite am Rechner und iPhone durchklicken, Texte des zweiten Wegs gegen den WebFlasher prüfen (Lucas) ➕ 2026-12-31
 
@@ -37,3 +41,7 @@
 - 2026-12-31: Eigener Versionsname (`BAU_NAME`) in Firmware und Dateinamen, bei jeder Änderung die Zahl erhöhen. Der Vergleich mit v0.5.1 wird nur berichtet, Größe, RAM, Kopf, Name, Bauform und Speicheraufteilung machen den Lauf rot.
 - 2026-12-31: Die Testversion wird nicht bestätigt (kein Tiefschlaf). Dauerhaft kommt nur die normale Version auf die Tastatur, der Bootloader bleibt unverändert.
 - 2026-12-31: Auf der Flashen-Seite gibt nur der erste Weg den WebFlasher-Link frei (nach Check, Bauform, Checkliste). Der zweite Weg nennt die Adresse als Text, damit die Sperre nicht umgangen wird. Seine Kurzfassung folgt `firmware/ANLEITUNG.md` und muss bei Änderungen dort mitziehen.
+- 2026-12-31: Eigene Firmware-Funktionen liegen als Modul in `firmware/modul/`, fremder Quelltext wird nur über `firmware/patches/` geändert. Neue Effekte nur hinten anhängen, die Nummer wird gespeichert; mit 16 ist die Liste voll.
+- 2026-12-31: Lichtbilder haben die eigene Gruppe 72 mit Protokollversion. Ein Bild passt in ein Paket, halbe Bilder gibt es nicht. Gespeichert wird 5 s nach der letzten Änderung.
+- 2026-12-31: Vorrang beim Licht: PC schläft (alles aus) > Live-Licht > Lichtbild > Effekt. Ein gewähltes Bild gewinnt beim Start auch gegen `rgb.boot_effect`.
+- 2026-12-31: Kabel gezogen und PC schläft sehen für die Tastatur gleich aus. Darum geht das Licht auch dann nach 10 s aus, außer Bluetooth oder Funkstick sind aktiv.

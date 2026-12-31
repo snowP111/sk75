@@ -1,0 +1,128 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: hirte build <build@localhost>
+Date: Thu, 31 Dec 2026 12:07:43 +0100
+Subject: [PATCH 4/5] rainy_rgb: Lichtbilder statt Effekt, Licht aus bei
+ ruhendem USB
+
+---
+ zmk/src/rainy_rgb/engine.c | 42 +++++++++++++++++++++++++++++++++-----
+ zmk/src/rainy_rgb/engine.h |  1 +
+ 2 files changed, 38 insertions(+), 5 deletions(-)
+
+diff --git a/zmk/src/rainy_rgb/engine.c b/zmk/src/rainy_rgb/engine.c
+index 211a462..d00ad66 100644
+--- a/zmk/src/rainy_rgb/engine.c
++++ b/zmk/src/rainy_rgb/engine.c
+@@ -11,6 +11,7 @@
+ #include "zmk_adapter.h"
+ #include "overlay.h"
+ #include "lighting.h"
++#include <hirte/licht.h>
+ 
+ LOG_MODULE_REGISTER(rrgb_engine, CONFIG_LOG_DEFAULT_LEVEL);
+ 
+@@ -223,7 +224,10 @@ static void render_once(enum rrgb_idle_state idle) {
+         /* Host direct mode: the host's buffer replaces the effect layer. */
+         for (uint16_t i = 0; i < RRGB_N; i++) { pixels[i] = host_px[i]; }
+     } else if (effect_on && effect_gain > 0) {
+-        rrgb_effects[rt.effect].render(&f);
++        /* a light picture (hirte/licht.h) takes the place of the effect */
++        if (!hirte_bild_malen(pixels, RRGB_N, f.val)) {
++            rrgb_effects[rt.effect].render(&f);
++        }
+         tint_v = scale8(f.val, effect_gain);
+         if (effect_gain < 255) {
+             for (uint16_t i = 0; i < RRGB_N; i++) {
+@@ -321,10 +325,15 @@ static void rrgb_loop(void *a, void *b, void *c) {
+          * notification pulse still shows when the board is idle. */
+         bool idle_off = idle == RRGB_IDLE_DARK && !host_mode;
+ 
++        /* PC asleep or gone with the output on the cable (rgb.usb_off):
++         * everything off, host mode and overlays too. A key lights it again. */
++        bool pc_weg = hirte_usb_ruhe(k_uptime_get_32(), last);
++
+         /* Black box: what we believe vs what the pin says (see above). */
+         uint8_t rail = rrgb_diag_state(rail_on, idle_off, host_mode, rt.on);
+ 
+-        if ((rt.on && !idle_off) || host_mode || rrgb_overlay_active(rt.tick)) {
++        if (!pc_weg &&
++            ((rt.on && !idle_off) || host_mode || rrgb_overlay_active(rt.tick))) {
+             if (!rail_on) {
+                 rrgb_strip_power(true);
+                 rail_on = true;
+@@ -406,6 +415,26 @@ static void state_changed(void) {
+     rrgb_state_changed_hook();
+ }
+ 
++/* Effect, colour and speed do not apply to a light picture: the first press
++ * only goes back to the effect, like host_mode_escape(). */
++static bool picture_escape(void) {
++    if (!hirte_bild_aus()) { return false; }
++    rrgb_state_changed_hook();
++    return true;
++}
++
++/* Fn+1..4: show light picture n, or the effect again if n is showing. An empty
++ * slot does nothing. Switches the light on if it is off. */
++void rrgb_picture_key(uint8_t n) {
++    if (host_mode_escape()) { return; }
++    if (!hirte_bild_taste(n, rt.on)) { return; }
++    if (!rt.on) {
++        rt.on = true;
++        rrgb_request_save();
++    }
++    rrgb_state_changed_hook();
++}
++
+ void rrgb_toggle(void) {
+     if (host_mode_escape()) { return; }
+     rt.on = !rt.on;
+@@ -413,7 +442,7 @@ void rrgb_toggle(void) {
+     state_changed();
+ }
+ void rrgb_next_effect(void) {
+-    if (host_mode_escape()) { return; }
++    if (host_mode_escape() || picture_escape()) { return; }
+     uint8_t next = rrgb_cycle_next_hook(rt.effect);   /* rgb.cycle */
+ 
+     rt.effect = (next < rrgb_effect_count) ? next : 0;
+@@ -421,7 +450,7 @@ void rrgb_next_effect(void) {
+     state_changed();
+ }
+ void rrgb_hue_step(int dir) {
+-    if (host_mode_escape()) { return; }
++    if (host_mode_escape() || picture_escape()) { return; }
+     rt.hue += (dir >= 0) ? 8 : (uint8_t)-8; state_changed();
+ }
+ void rrgb_val_step(int dir) {
+@@ -431,7 +460,7 @@ void rrgb_val_step(int dir) {
+     state_changed();
+ }
+ void rrgb_speed_step(int dir) {
+-    if (host_mode_escape()) { return; }
++    if (host_mode_escape() || picture_escape()) { return; }
+     int s = rt.speed + (dir >= 0 ? 8 : -8);
+     rt.speed = (s < 1) ? 1 : (s > 255 ? 255 : s);
+     state_changed();
+@@ -463,6 +492,9 @@ void rrgb_param_set(uint8_t p, uint32_t v) {
+     default: return;
+     }
+     host_mode = false;   /* a setting from a host shows the effect again */
++    if (p != RRGB_P_ON && p != RRGB_P_VAL) {
++        (void)hirte_bild_aus();   /* these two apply to a light picture as well */
++    }
+     rrgb_note_activity(); /* also on an idle board */
+     state_changed();
+ }
+diff --git a/zmk/src/rainy_rgb/engine.h b/zmk/src/rainy_rgb/engine.h
+index e9e4b37..dda6b60 100644
+--- a/zmk/src/rainy_rgb/engine.h
++++ b/zmk/src/rainy_rgb/engine.h
+@@ -12,6 +12,7 @@ struct rrgb_persist {
+ void rrgb_engine_init(void);
+ void rrgb_toggle(void);
+ void rrgb_next_effect(void);   /* Fn+Enter: the effect rrgb_cycle_next_hook() picks */
++void rrgb_picture_key(uint8_t n);   /* Fn+1..4: light picture n (1..4) */
+ void rrgb_hue_step(int dir);
+ void rrgb_val_step(int dir);
+ void rrgb_speed_step(int dir);

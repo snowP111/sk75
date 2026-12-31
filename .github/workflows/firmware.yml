@@ -31,7 +31,7 @@ jobs:
       - name: Compiler, Zephyr und Module holen
         run: firmware/bauen.sh werkzeuge
 
-      - name: Host-Tests der Vorlage
+      - name: Host-Tests der Vorlage und des eigenen Moduls
         run: firmware/bauen.sh testen
 
       - name: Normale Version bauen
