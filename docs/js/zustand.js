@@ -3,7 +3,7 @@ import { Geraet } from "./geraet.js";
 import { Protokoll } from "./protokoll.js";
 import { T, ANZAHL } from "./tastatur.js";
 import { DURCH, gleich, zeige } from "./belegung.js";
-import { gleich as gleicherWert } from "./einstellungen.js";
+import { NAMEN, pruefeWert, gleich as gleicherWert } from "./einstellungen.js";
 import { Ablage, ladeProfile, sichereProfile, pruefeVorlage, profilwerte, tastenUnterschiede, wertUnterschiede, gleichesEinzel, neueId } from "./profile.js";
 import { melde, frage, kurz, zeit, mehrzahl } from "./ui.js";
 
@@ -12,10 +12,14 @@ const takt = (() => { try { return new Worker(new URL("takt.js", import.meta.url
 export const geraet = new Geraet({ serial: navigator.serial, hid: navigator.hid, locks: navigator.locks, protokoll, takt });
 
 const vorlagen = () => { const l = ablage.lies("vorlagen", []); return Array.isArray(l) ? l.flatMap((v) => { try { return [pruefeVorlage(v)]; } catch { return []; } }) : []; };
+// Galten zuletzt einzelne Tasten? Dann stellt Hirte sie beim nächsten Verbinden wieder her
+const liesLicht = () => { const m = ablage.lies("licht", null); try { return { an: m.an === true, on: m.on, effect: m.effect, einzeln: pruefeVorlage({ name: "x", einzeln: m.einzeln }).einzeln }; } catch { return null; } };
+const gemerkt = liesLicht();
 export const Z = {
   seite: 0, ebene: 0, gewaehlt: new Set(), wartet: new Map(), undo: [], redo: [], bestaetigt: 0, gesichert: null, abbruch: null, hinderung: null, test: null, unten: new Set(),
   belegtab: "Zeichen", mods: new Set(), haltTeil: "tipp", halt: {},
-  lichtart: "effekt", lichtwahl: new Set(), farbe: "#f7a3dc", einzel: { rest: null, farben: {} }, will: new Map(),
+  lichtart: "effekt", lichtwahl: new Set(), farbe: "#f7a3dc", einzel: gemerkt ? structuredClone(gemerkt.einzeln) : { rest: null, farben: {} }, will: new Map(),
+  gemerkt, vorlage: ablage.lies("vorlage", null), zeigeVorlage: true,
   profile: ladeProfile(ablage), aktiv: ablage.lies("aktiv", null), blick: null, profilfilter: "", vorlagen: vorlagen(),
 };
 let zeichne = () => {}; export const wennZeichnen = (f) => (zeichne = f); export const male = () => zeichne();
@@ -80,6 +84,7 @@ export async function verwerfe() {
 const sendet = new Set(); const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function setze(k, v) {
   if (!geraet.konsole) return melde("Nicht verbunden", "anschluss");
+  if (LEBT.test(k)) vergissEinzel(); // beendet an der Tastatur die einzelnen Tasten
   Z.will.set(k, v); male(); if (sendet.has(k)) return; sendet.add(k);
   try {
     while (Z.will.has(k)) {
@@ -97,15 +102,42 @@ let pixelLauf = false, pixelNochmal = false;
 export async function sendeEinzel() {
   if (!geraet.konsole) return;
   if (pixelLauf) { pixelNochmal = true; return; } pixelLauf = true;
-  try { do { pixelNochmal = false; await geraet.lichtSetze(einzelbild(Z.einzel)); male(); await warte(110); } while (pixelNochmal && Z.lichtart === "einzel"); }
+  try { do { pixelNochmal = false; const lauf = geraet.lichtSetze(einzelbild(Z.einzel)); merkeEinzel(); await lauf; male(); await warte(110); } while (pixelNochmal && Z.lichtart === "einzel"); }
   catch (e) { melde(`Licht nicht gesendet: ${e.message}`, "warn", 4500); } finally { pixelLauf = false; male(); }
 }
 export const einzelLeer = (z = Z.einzel) => !z.rest && !Object.keys(z.farben).length;
-export async function endeEinzel() { if (geraet.licht.an) await geraet.lichtFrei().catch(() => {}); }
+export async function endeEinzel() { vergissEinzel(); if (geraet.licht.an) await geraet.lichtFrei().catch(() => {}); }
+
+const LEBT = /^rgb\.(on|effect|hue|sat|val|speed)$/;
+function sichereLicht(m) { Z.gemerkt = m; ablage.schreibe("licht", m); } // ohne Speicher gilt es, solange die Seite offen ist
+const merkeEinzel = () => sichereLicht({ an: !einzelLeer(), on: wert("rgb.on"), effect: wert("rgb.effect"), einzeln: structuredClone(Z.einzel) });
+export function vergissEinzel() { if (Z.gemerkt?.an) sichereLicht({ ...Z.gemerkt, an: false }); }
+// Nach dem Verbinden. Zeigt die Tastatur einen anderen Effekt als damals, wurde seitdem einer gewählt: Der bleibt.
+async function stelleWiederHer() {
+  const m = Z.gemerkt;
+  if (!m?.an || !geraet.konsole || geraet.scannt || geraet.licht.an || geraet.wert("rgb.effect") === undefined) return;
+  if (geraet.wert("rgb.effect") !== m.effect || geraet.wert("rgb.on") !== m.on) { vergissEinzel(); Z.lichtart = "effekt"; return; }
+  Z.einzel = structuredClone(m.einzeln); Z.lichtart = "einzel"; Z.zeigeVorlage = true; await sendeEinzel();
+  if (!geraet.licht.an) return;
+  const v = aktuelleVorlage();
+  melde(v && !geaendert(v) ? `„${kurz(v.name, 24)}“ wiederhergestellt` : "Einzelne Tasten wiederhergestellt", "licht", 5000);
+}
+
+// ---------- Lichtvorlagen ----------
+export function nimmVorlage(id) { Z.vorlage = id; Z.zeigeVorlage = true; ablage.schreibe("vorlage", id); }
+// Die zuletzt gewählte Vorlage, solange ihre Art (Effekt oder einzelne Tasten) noch leuchtet
+export function aktuelleVorlage() {
+  const v = Z.vorlagen.find((x) => x.id === Z.vorlage), einzeln = !!v?.einzeln;
+  return v && geraet.konsole && einzeln === (Z.lichtart === "einzel") && einzeln === geraet.licht.an ? v : null;
+}
+export const geaendert = (v) => (v.einzeln ? !gleichesEinzel(Z.einzel, v.einzeln) : Object.entries(v.einstellungen).some(([k, w]) => !pruefeWert(geraet.werte.get(k), w) && !gleicherWert(wert(k), w)));
+// Was gerade gilt, als Inhalt einer Vorlage
+export const vorlageInhalt = () => (Z.lichtart === "einzel" ? { einstellungen: null, einzeln: structuredClone(Z.einzel) }
+  : { einstellungen: Object.fromEntries(Object.keys(profilwerte(geraet.werte)).filter((k) => NAMEN[k].ort === "licht").map((k) => [k, wert(k)])), einzeln: null });
 
 // ---------- Profile ----------
 export function sichereListe() { if (!sichereProfile(ablage, Z.profile)) melde("Browser speichert nichts: Profile als Datei sichern", "warn", 6000); ablage.schreibe("aktiv", Z.aktiv); }
-export const sichereVorlagen = () => { if (!ablage.schreibe("vorlagen", Z.vorlagen)) melde("Browser speichert nichts", "warn", 5000); };
+export function sichereVorlagen(gut) { if (!ablage.schreibe("vorlagen", Z.vorlagen)) melde("Browser speichert nichts: Vorlagen als Datei sichern", "warn", 5000); else if (gut) melde(gut); }
 export const profil = (id) => Z.profile.find((p) => p.id === id);
 export function stand(mitWartenden = true) {
   const tasten = istKarte()?.map((e, i) => e.map((b, p) => ({ ...((mitWartenden && Z.wartet.get(schluessel(i, p))) || (b.v ? b : DURCH)) }))) ?? null;
@@ -135,13 +167,13 @@ async function tuWechsel(p, mitTasten = true) {
   Z.einzel = p.einzeln ? structuredClone(p.einzeln) : Z.einzel;
   if (u.werte?.length || u.einzel) await endeEinzel();
   for (const { k, neu } of u.werte ?? []) try { if (!(await geraet.setze(k, neu))) schief++; } catch { schief++; }
-  if (p.einzeln && geraet.konsole) { Z.lichtart = "einzel"; await sendeEinzel(); } else Z.lichtart = "effekt";
+  if (p.einzeln && geraet.konsole) { Z.lichtart = "einzel"; await sendeEinzel(); } else { Z.lichtart = "effekt"; if (geraet.konsole) vergissEinzel(); }
   if (mitTasten && u.tasten?.length) { Z.wartet = new Map(u.tasten.map(({ e, p: t, b }) => [schluessel(e, t), { ...b }])); male(); const r = await speichere(); if (r && !r.abbruch && !r.abgelehnt.length && !schief) melde(`„${kurz(p.name, 24)}“ gilt, ${mehrzahl(r.ok, "Taste", "Tasten")} geschrieben`); }
   else melde(schief ? `${mehrzahl(schief, "Einstellung", "Einstellungen")} nicht übernommen` : anders(u) ? `„${kurz(p.name, 24)}“ gilt` : `„${kurz(p.name, 24)}“ galt schon`, schief ? "warn" : "ok");
   male();
 }
 // Ein zweiter Tab hat Profile geändert
-addEventListener("storage", (e) => { if (e.key === "hirte-profile") { Z.profile = ladeProfile(ablage); male(); } if (e.key === "hirte-vorlagen") { Z.vorlagen = vorlagen(); male(); } });
+addEventListener("storage", (e) => { if (e.key === "hirte-profile") { Z.profile = ladeProfile(ablage); male(); } if (e.key === "hirte-vorlagen") { Z.vorlagen = vorlagen(); male(); } if (e.key === "hirte-licht") Z.gemerkt = liesLicht(); if (e.key === "hirte-vorlage") { Z.vorlage = ablage.lies("vorlage", null); male(); } });
 
 // ---------- Verbinden ----------
 const funk = typeof BroadcastChannel === "function" ? new BroadcastChannel("hirte") : null;
@@ -151,11 +183,11 @@ export async function scanne(wahl = {}) {
   const lauf = geraet.scanne(wahl); male();
   try {
     const s = await lauf; bereinige();
-    if (geraet.verbunden) { if (s.fehlt.length === 0 && geraet.lesbar) Z.abbruch = null; melde(s.fehlt.length ? "Ein Anschluss fehlt noch" : `Scan fertig: 2 Anschlüsse`, s.fehlt.length ? "warn" : "ok"); }
+    if (geraet.verbunden) { if (s.fehlt.length === 0 && geraet.lesbar) Z.abbruch = null; melde(s.fehlt.length ? "Ein Anschluss fehlt noch" : `Scan fertig: 2 Anschlüsse`, s.fehlt.length ? "warn" : "ok"); await stelleWiederHer(); }
   } catch (e) { if (!e.art) throw e; Z.hinderung = { art: e.art, text: e.message }; }
   male();
 }
 let warLesbar = false;
 geraet.beiWechsel = () => { bereinige(); const l = geraet.lesbar; if (l && !warLesbar && geraet.lief && !geraet.scannt) melde("Fn + Esc hat geklappt", "ok", 4000); warLesbar = l; male(); };
-geraet.beiMeldung = (t, i) => melde(t, i, 4000);
+geraet.beiMeldung = (t, i) => { if (i === "licht") { vergissEinzel(); Z.lichtart = "effekt"; } melde(t, i, 4000); }; // „licht“: an der Tastatur beendet
 geraet.beiEnde = () => { Z.will.clear(); if (geraet.lief) melde("Verbindung verloren", "warn", 5000); male(); };

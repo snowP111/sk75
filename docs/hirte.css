@@ -79,6 +79,16 @@ svg.pix{display:block;shape-rendering:crispEdges}
 .panel{background:var(--flaeche);border-radius:14px;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .panel .rollt{overflow:auto;padding:14px;flex:1;min-height:0;overscroll-behavior:contain}
 .panel .rollt>*+*{margin-top:12px}
+/* Vorlagen stehen fest über den Einstellungen; viele rollen für sich und verdrängen nichts */
+.vorlagen{flex:none;padding:10px 14px;border-bottom:1px solid var(--linie)}
+.vorlagen h3{display:flex;gap:8px;align-items:baseline;margin:0 0 6px!important}
+.vliste{max-height:clamp(92px,18vh,230px);overflow:auto;overscroll-behavior:contain}
+.vliste li{flex:none}
+.vorlagen .vliste li.an .name{padding-block:5px}
+.vorlagen .vliste li.an .name span.t{padding:0}
+.vtun{display:flex;gap:8px;margin-top:8px}
+.vtun .knopf{flex:1;justify-content:center}
+@media(max-height:820px){.vorlagen{padding-block:4px}.vorlagen h3{margin-bottom:2px!important}.vliste{max-height:90px}.vliste+.vtun{margin-top:4px!important}}
 .panel h2{font-size:17px}
 .panel h3{font-size:15px;margin-top:20px!important}
 .panel h3+*{margin-top:8px!important}
